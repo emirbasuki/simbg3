@@ -1,0 +1,1515 @@
+{
+  "info": {
+    "_postman_id": "b7b64150-f0db-4fd0-966e-9a861c117570",
+    "name": "SIMBG MBG3 — Semua Fitur API",
+    "description": "Sesuai sitemap dan controller backend. Collection memakai /api. Jalankan urutan dalam folder Alur Uji. Data yang dibuat adalah data uji baru. Gunakan request bersyarat di folder Manual sesuai kebutuhan. Pastikan dapur DPR0001 masih memiliki sekolah aktif lain jika ingin menguji generate/finalisasi.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Data referensi dan baca",
+      "item": [
+        {
+          "name": "Daftar Dapur",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dapur",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "dapur"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar Kurir",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kurir",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "kurir"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar Sekolah",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sekolah",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "sekolah"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar Jadwal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/jadwal",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "jadwal"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar Pengiriman",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Antrian Konfirmasi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/antrian-konfirmasi",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "antrian-konfirmasi"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Statistik Bulanan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/statistik?period=BULANAN&year={{year}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "statistik"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "BULANAN",
+                  "disabled": false
+                },
+                {
+                  "key": "year",
+                  "value": "{{year}}",
+                  "disabled": false
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Statistik Kuartalan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/statistik?period=KUARTAL&year={{year}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "statistik"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "KUARTAL",
+                  "disabled": false
+                },
+                {
+                  "key": "year",
+                  "value": "{{year}}",
+                  "disabled": false
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. CRUD Sekolah",
+      "item": [
+        {
+          "name": "Buat Sekolah Uji",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sekolah/create",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "sekolah",
+                "create"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dapurId\": \"{{kitchenId}}\",\n  \"npsn\": \"{{schoolNpsn}}\",\n  \"namaSekolah\": \"Sekolah Uji {{runId}}\",\n  \"jenjang\": \"SD\",\n  \"alamat\": \"Jl. Uji Postman No. 1, Jakarta\",\n  \"kebutuhanPorsiHarian\": 100,\n  \"namaKontak\": \"Petugas Uji\",\n  \"teleponKontak\": \"081234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "NPSN harus 8 digit dan unik. Ubah schoolNpsn di environment jika sudah digunakan."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset('schoolId'); const uniqueValue=String(Date.now()).slice(-8); pm.environment.set('schoolNpsn',uniqueValue); pm.environment.set('runId',uniqueValue);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created',()=>pm.expect(pm.response.code).to.eql(201));const j=pm.response.json();if(pm.response.code===201&&j.data?.id){pm.environment.set('schoolId',j.data.id)}else{pm.environment.unset('schoolId')};pm.test('ID sekolah tersimpan',()=>pm.expect(pm.environment.get('schoolId')).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar Sekolah",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sekolah",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "sekolah"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail Sekolah Uji",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sekolah/{{schoolId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "sekolah",
+                "{{schoolId}}"
+              ]
+            },
+            "description": "Prasyarat: jalankan request pembuat data terlebih dahulu agar environment variable schoolId terisi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ],
+          "description": "Jalankan setelah Buat Sekolah Uji berhasil. Test request create menyimpan schoolId ke environment."
+        },
+        {
+          "name": "Ubah Sekolah Uji",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sekolah/update",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "sekolah",
+                "update"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{schoolId}}\",\n  \"dapurId\": \"{{kitchenId}}\",\n  \"npsn\": \"{{schoolNpsn}}\",\n  \"namaSekolah\": \"Sekolah Uji {{runId}} Diubah\",\n  \"jenjang\": \"SD\",\n  \"alamat\": \"Jl. Uji Postman No. 2, Jakarta\",\n  \"kebutuhanPorsiHarian\": 100,\n  \"namaKontak\": \"Petugas Uji\",\n  \"teleponKontak\": \"081234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Jadwal & alokasi (urutan alur uji)",
+      "item": [
+        {
+          "name": "Buat Jadwal Draf",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jadwal",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "jadwal"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dapurId\": \"{{kitchenId}}\",\n  \"tanggalDistribusi\": \"{{distributionDate}}\",\n  \"totalPorsiTersedia\": 900\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Tanggal harus hari ini/mendatang. Gunakan tanggal yang belum memiliki jadwal aktif di dapur ini."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset('scheduleId'); const target=new Date(); target.setDate(target.getDate()+30+Math.floor(Math.random()*90)); const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(target); const part=name=>parts.find(item=>item.type===name).value; const date=part('year')+'-'+part('month')+'-'+part('day'); pm.environment.set('distributionDate',date); pm.environment.set('departureAt',date+'T08:00:00+07:00'); pm.environment.set('receivedAt',date+'T10:00:00+07:00'); pm.environment.set('expiredAt',date+'T13:00:00+07:00'); pm.environment.set('year',date.slice(0,4));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();if(pm.response.code===201&&j.data?.id){pm.environment.set('scheduleId',j.data.id)}else{pm.environment.unset('scheduleId')};pm.test('Jadwal berhasil dibuat (HTTP 201)',()=>pm.expect(pm.response.code).to.eql(201));if(j.data)pm.test('Jadwal DRAF',()=>pm.expect(j.data.status).to.eql('DRAF'));pm.test('scheduleId tersimpan',()=>pm.expect(pm.environment.get('scheduleId')).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar Jadwal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/jadwal",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "jadwal"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail Jadwal Uji",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/jadwal/{{scheduleId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "jadwal",
+                "{{scheduleId}}"
+              ]
+            },
+            "description": "Prasyarat: jalankan request pembuat data terlebih dahulu agar environment variable scheduleId terisi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ],
+          "description": "Jalankan setelah Buat Jadwal Draf berhasil. Test request create menyimpan scheduleId ke environment."
+        },
+        {
+          "name": "Ubah Total Porsi Draf",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jadwal/{{scheduleId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "jadwal",
+                "{{scheduleId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalPorsiTersedia\": 950\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Prasyarat: jalankan request pembuat data terlebih dahulu agar environment variable scheduleId terisi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ],
+          "description": "Jalankan setelah Buat Jadwal Draf berhasil dan jadwal masih berstatus DRAF."
+        },
+        {
+          "name": "Daftar Alokasi Jadwal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/jadwal/{{scheduleId}}/pengiriman",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "jadwal",
+                "{{scheduleId}}",
+                "pengiriman"
+              ]
+            },
+            "description": "Prasyarat: jalankan request pembuat data terlebih dahulu agar environment variable scheduleId terisi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ],
+          "description": "Jalankan setelah Buat Jadwal Draf berhasil sehingga scheduleId tersedia."
+        },
+        {
+          "name": "Tambah Alokasi Sekolah Uji",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/create",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "create"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jadwalId\": \"{{scheduleId}}\",\n  \"sekolahId\": \"{{schoolId}}\",\n  \"jumlahPorsiDikirim\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Status 201. Jadwal wajib Draf. Sekolah harus Aktif, satu dapur, dan belum teralokasi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();if(pm.response.code===201&&j.data?.id){pm.environment.set('shipmentId',j.data.id)}else{pm.environment.unset('shipmentId')};pm.test('Alokasi berhasil dibuat (HTTP 201)',()=>pm.expect(pm.response.code).to.eql(201));if(j.data)pm.test('Status DIJADWALKAN',()=>pm.expect(j.data.status).to.eql('DIJADWALKAN'));pm.test('shipmentId tersimpan',()=>pm.expect(pm.environment.get('shipmentId')).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "description": "Jalankan setelah sekolah dan jadwal uji berhasil dibuat; schoolId dan scheduleId harus sudah terisi."
+        },
+        {
+          "name": "Finalisasi Jadwal",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/jadwal/{{scheduleId}}/finalisasi",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "jadwal",
+                "{{scheduleId}}",
+                "finalisasi"
+              ]
+            },
+            "description": "Berhasil hanya jika semua sekolah aktif pada dapur sudah dialokasikan.\n\nPrasyarat: jalankan request pembuat data terlebih dahulu agar environment variable scheduleId terisi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));if(j.data)pm.test('Jadwal FINAL',()=>pm.expect(j.data.status).to.eql('FINAL'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail Pengiriman Alokasi Uji",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/{{shipmentId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "{{shipmentId}}"
+              ]
+            },
+            "description": "Prasyarat: jalankan request pembuat data terlebih dahulu agar environment variable shipmentId terisi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Pengiriman & penerimaan (sesudah finalisasi)",
+      "item": [
+        {
+          "name": "Daftar Pengiriman",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Antrian Menunggu Konfirmasi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/antrian-konfirmasi",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "antrian-konfirmasi"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Berangkatkan Pengiriman Uji",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/berangkat",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "berangkat"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{shipmentId}}\",\n  \"kurirId\": \"KR0001\",\n  \"waktuBerangkat\": \"{{departureAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Jadwal harus Final. waktuBerangkat berada pada tanggal distribusi; kode konfirmasi tersimpan dari response."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();if(pm.response.code===200&&j.data?.kodeKonfirmasi)pm.environment.set('confirmationCode',j.data.kodeKonfirmasi);else pm.environment.unset('confirmationCode');pm.test('Status DALAM_PERJALANAN',()=>pm.expect(pm.response.code).to.eql(200));if(j.data)pm.test('Kode konfirmasi tersimpan',()=>pm.expect(pm.environment.get('confirmationCode')).to.match(/^[A-Z0-9]{6}$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cek Kode Konfirmasi Sekolah",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/konfirmasi/cek",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "konfirmasi",
+                "cek"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{shipmentId}}\",\n  \"kodeKonfirmasi\": \"{{confirmationCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "description": "Langkah 1 konfirmasi sekolah. Memerlukan shipment Dalam Perjalanan dan kode cocok.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();const d=j.data;pm.test('HTTP 200 - ID dan kode valid serta status Dalam Perjalanan',()=>pm.expect(pm.response.code).to.eql(200));if(d)pm.test('Ringkasan berisi data pengiriman',()=>{pm.expect(d.id).to.eql(pm.environment.get('shipmentId'));pm.expect(d).to.have.property('namaSekolah');pm.expect(d).to.have.property('namaDapur');pm.expect(d).to.have.property('namaKurir');pm.expect(d).to.have.property('batasWaktuTiba')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Konfirmasi Terima Sebagian",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/konfirmasi",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "konfirmasi"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{shipmentId}}\",\n  \"kodeKonfirmasi\": \"{{confirmationCode}}\",\n  \"waktuDiterima\": \"{{receivedAt}}\",\n  \"jenisKonfirmasi\": \"TERIMA\",\n  \"jumlahPorsiDiterima\": 80,\n  \"kondisiPenerimaan\": \"SEBAGIAN_RUSAK\",\n  \"namaPenerimaSekolah\": \"Petugas Uji Sekolah\",\n  \"catatanPenerimaan\": \"20 porsi rusak - uji Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Waktu penerimaan sebelum batas 240 menit. Jalankan setelah request Berangkatkan."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();const d=j.data;pm.test('HTTP 200 - konfirmasi diterima',()=>pm.expect(pm.response.code).to.eql(200));if(d){pm.test('Status DITERIMA_SEBAGIAN',()=>pm.expect(d.status).to.eql('DITERIMA_SEBAGIAN'));pm.test('Porsi terbuang 20',()=>pm.expect(d.jumlahPorsiDikirim-d.jumlahPorsiDiterima).to.eql(20))}"
+                ]
+              }
+            }
+          ],
+          "description": "Konfirmasi hanya dapat disimpan sekali dan hanya untuk status DALAM_PERJALANAN. Respons 409 berarti shipment sudah dikonfirmasi atau bukan Dalam Perjalanan; buat dan berangkatkan alokasi baru untuk mengulang uji."
+        },
+        {
+          "name": "Detail Pengiriman Setelah Konfirmasi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/{{shipmentId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "{{shipmentId}}"
+              ]
+            },
+            "description": "Prasyarat: jalankan request pembuat data terlebih dahulu agar environment variable shipmentId terisi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Statistik Bulanan Setelah Uji",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/statistik?period=BULANAN&year={{year}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "statistik"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "BULANAN",
+                  "disabled": false
+                },
+                {
+                  "key": "year",
+                  "value": "{{year}}",
+                  "disabled": false
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Statistik Kuartalan Setelah Uji",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/statistik?period=KUARTAL&year={{year}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "statistik"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "KUARTAL",
+                  "disabled": false
+                },
+                {
+                  "key": "year",
+                  "value": "{{year}}",
+                  "disabled": false
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Uji operasi kondisional (jalankan manual)",
+      "item": [
+        {
+          "name": "Generate Alokasi Otomatis",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/jadwal/{{scheduleId}}/pengiriman/generate",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "jadwal",
+                "{{scheduleId}}",
+                "pengiriman",
+                "generate"
+              ]
+            },
+            "description": "Generate alokasi untuk semua sekolah aktif yang belum tercakup; perlu total porsi yang cukup.\n\nPrasyarat: jalankan request pembuat data terlebih dahulu agar environment variable scheduleId terisi."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.environment.get('runConditionalTests')!=='true'){pm.execution.skipRequest();}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();const d=j.data;pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));if(d){if(d.pengiriman?.length)pm.environment.set('generatedShipmentId',d.pengiriman[0].id);pm.test('Respons punya daftar alokasi',()=>pm.expect(d.pengiriman).to.be.an('array'))}"
+                ]
+              }
+            }
+          ],
+          "description": "Opsional. Jalankan hanya pada jadwal Draf sebelum finalisasi. Request ini tidak termasuk alur utama collection runner."
+        },
+        {
+          "name": "Ubah Alokasi (Draf + Dijadwalkan)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/update",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "update"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{shipmentId}}\",\n  \"jumlahPorsiDikirim\": 120\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Hanya jika jadwal Draf dan status pengiriman Dijadwalkan. Perubahan jumlah tidak menambah riwayat."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.environment.get('runConditionalTests')!=='true'){pm.execution.skipRequest();}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));if(j.data)pm.test('Jumlah berubah',()=>pm.expect(j.data.jumlahPorsiDikirim).to.eql(120));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Batalkan Alokasi (Draf + Dijadwalkan)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/{{shipmentId}}/batalkan",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "{{shipmentId}}",
+                "batalkan"
+              ]
+            },
+            "description": "Tanpa body; hanya jadwal Draf dan pengiriman Dijadwalkan. Catatan riwayat menjadi “Alokasi dibatalkan”.\n\nPrasyarat: jalankan request pembuat data terlebih dahulu agar environment variable shipmentId terisi."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.environment.get('runConditionalTests')!=='true'){pm.execution.skipRequest();}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));if(j.data){pm.test('Status DIBATALKAN',()=>pm.expect(j.data.status).to.eql('DIBATALKAN'));pm.test('Riwayat pembatalan tercatat',()=>pm.expect(j.data.riwayat.at(-1).statusBaru).to.eql('DIBATALKAN'))}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Batalkan Jadwal (belum ada keberangkatan)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jadwal/{{scheduleId}}/batalkan",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "jadwal",
+                "{{scheduleId}}",
+                "batalkan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"alasanPembatalan\": \"Uji pembatalan jadwal via Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Membatalkan semua alokasi terjadwal. Jadwal yang sudah memiliki pengiriman berangkat tidak dapat dibatalkan.\n\nPrasyarat: jalankan request pembuat data terlebih dahulu agar environment variable scheduleId terisi."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.environment.get('runConditionalTests')!=='true'){pm.execution.skipRequest();}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));const j=pm.response.json();pm.test('Bentuk ApiResponse',()=>{pm.expect(j).to.have.property('status');pm.expect(j).to.have.property('data')});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tandai Gagal (Dalam Perjalanan)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pengiriman/gagal",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "pengiriman",
+                "gagal"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{shipmentId}}\",\n  \"alasan\": \"Kendaraan mogok - uji Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Gunakan ID pengiriman lain yang masih DALAM_PERJALANAN."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.environment.get('runConditionalTests')!=='true'){pm.execution.skipRequest();}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));if(j.data)pm.test('Status GAGAL dan diterima 0',()=>{pm.expect(j.data.status).to.eql('GAGAL');pm.expect(j.data.jumlahPorsiDiterima).to.eql(0)});"
+                ]
+              }
+            }
+          ],
+          "description": "Jalankan setelah Berangkatkan Pengiriman Uji dan sebelum konfirmasi; shipmentId harus masih berstatus DALAM_PERJALANAN. Request ini memakai shipment utama."
+        },
+        {
+          "name": "Konfirmasi Ditolak (Dalam Perjalanan)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/konfirmasi",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "konfirmasi"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{shipmentId}}\",\n  \"kodeKonfirmasi\": \"{{confirmationCode}}\",\n  \"waktuDiterima\": \"{{receivedAt}}\",\n  \"jenisKonfirmasi\": \"TOLAK\",\n  \"kondisiPenerimaan\": \"RUSAK\",\n  \"namaPenerimaSekolah\": \"Petugas Uji Sekolah\",\n  \"catatanPenerimaan\": \"Seluruh porsi rusak - uji Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Isi alternateShipmentId dan alternateConfirmationCode dari pengiriman lain yang sedang DALAM_PERJALANAN."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.environment.get('runConditionalTests')!=='true'){pm.execution.skipRequest();}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();pm.test('HTTP 200 - pengiriman berhasil dikonfirmasi',()=>pm.expect(pm.response.code).to.eql(200));if(j.data)pm.test('Respons memuat status akhir',()=>pm.expect(j.data.status).to.be.oneOf(['DITOLAK','KEDALUWARSA']));"
+                ]
+              }
+            }
+          ],
+          "description": "Jalankan setelah Berangkatkan Pengiriman Uji dan sebelum konfirmasi lain; menggunakan shipment utama yang masih DALAM_PERJALANAN."
+        },
+        {
+          "name": "Konfirmasi Kedaluwarsa (Dalam Perjalanan)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/konfirmasi",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "konfirmasi"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{shipmentId}}\",\n  \"kodeKonfirmasi\": \"{{confirmationCode}}\",\n  \"waktuDiterima\": \"{{expiredAt}}\",\n  \"namaPenerimaSekolah\": \"Petugas Uji Sekolah\",\n  \"catatanPenerimaan\": \"Porsi tiba melewati batas aman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "expiredAt harus lebih dari 240 menit setelah waktu berangkat. Untuk status KEDALUWARSA jumlah diterima otomatis 0."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.environment.get('runConditionalTests')!=='true'){pm.execution.skipRequest();}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();pm.test('HTTP 200 - pengiriman berhasil dikonfirmasi',()=>pm.expect(pm.response.code).to.eql(200));if(j.data)pm.test('Respons memuat status akhir',()=>pm.expect(j.data.status).to.be.oneOf(['DITOLAK','KEDALUWARSA']));"
+                ]
+              }
+            }
+          ],
+          "description": "Jalankan setelah Berangkatkan Pengiriman Uji dan sebelum konfirmasi lain; waktu expiredAt dibuat 5 jam setelah jadwal keberangkatan oleh request Buat Jadwal Draf."
+        },
+        {
+          "name": "Nonaktifkan Sekolah Uji",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sekolah/{{schoolId}}/nonaktifkan",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "sekolah",
+                "{{schoolId}}",
+                "nonaktifkan"
+              ]
+            },
+            "description": "Jalankan terakhir setelah pengujian jadwal/pengiriman; sekolah dengan pengiriman aktif tidak dapat dinonaktifkan.\n\nPrasyarat: jalankan request pembuat data terlebih dahulu agar environment variable schoolId terisi."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.environment.get('runConditionalTests')!=='true'){pm.execution.skipRequest();}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();pm.test('HTTP 200',()=>pm.expect(pm.response.code).to.eql(200));if(j.data)pm.test('Status NONAKTIF',()=>pm.expect(j.data.status).to.eql('NONAKTIF'));"
+                ]
+              }
+            }
+          ],
+          "description": "Operasi soft delete opsional. Jalankan setelah uji jadwal/alokasi karena sekolah menjadi NONAKTIF."
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));const now=new Date(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)));now.setUTCDate(now.getUTCDate()+1);const distributionDate=now.toISOString().slice(0,10);pm.environment.set('distributionDate',distributionDate);pm.environment.set('departureAt',distributionDate+'T08:00:00+07:00');pm.environment.set('receivedAt',distributionDate+'T10:00:00+07:00');pm.environment.set('expiredAt',distributionDate+'T13:00:00+07:00');pm.environment.set('year',parts.year);if(!pm.environment.get('runId'))pm.environment.set('runId',Date.now().toString());if(!pm.environment.get('schoolNpsn'))pm.environment.set('schoolNpsn',String(10000000+Math.floor(Math.random()*89999999)));"
+        ]
+      }
+    }
+  ]
+}
