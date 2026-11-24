@@ -1,11 +1,13 @@
 package id.ac.ui.cs.apap.simbg3.service;
 
+import id.ac.ui.cs.apap.simbg3.api.ApiException;
 import id.ac.ui.cs.apap.simbg3.dto.*;
 import id.ac.ui.cs.apap.simbg3.model.*;
 import id.ac.ui.cs.apap.simbg3.repository.*;
 import id.ac.ui.cs.apap.simbg3.security.Actor;
 import id.ac.ui.cs.apap.simbg3.security.ActorContext;
 import id.ac.ui.cs.apap.simbg3.security.DataScope;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.*;
@@ -73,7 +75,7 @@ public class PengirimanService {
   }
   checkScheduleComplete(p.getJadwal());return get(p.getId());
  }
- private IllegalArgumentException invalidConfirmationCode(){return new IllegalArgumentException("ID pengiriman atau kode konfirmasi tidak valid");}
+ private ApiException invalidConfirmationCode(){return new ApiException(HttpStatus.BAD_REQUEST,"ID pengiriman atau kode konfirmasi tidak valid");}
  private void checkScheduleComplete(JadwalDistribusi j){
   List<Pengiriman> shipments=pengirimanRepo.findByJadwal_IdAndStatusNot(j.getId(),StatusPengiriman.DIBATALKAN);
   if(!shipments.isEmpty()&&shipments.stream().allMatch(p->p.getStatus()!=StatusPengiriman.DIJADWALKAN&&p.getStatus()!=StatusPengiriman.DALAM_PERJALANAN))j.setStatus(StatusJadwal.SELESAI);
