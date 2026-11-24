@@ -19,7 +19,7 @@ flowchart LR
         pages --> app --> api
     end
 
-    subgraph backend[Backend · Spring Boot · port 8080]
+    subgraph backend[Backend · Spring Boot · port 8083]
         controller[Controller<br/>HTTP request dan response]
         service[Service<br/>validasi, aturan bisnis,<br/>dan transaksi]
         repository[Repository<br/>Spring Data JPA]
@@ -57,7 +57,7 @@ flowchart LR
     class postgres,tables databaseNode
 ```
 
-Pada mode pengembangan, Vite meneruskan request `/api` ke backend di port `8080`. Controller menerjemahkan HTTP ke kontrak DTO, lalu meneruskan pekerjaan ke service. Aturan bisnis dan transaksi berada di service; repository mengakses persistence melalui JPA. `ApiExceptionHandler` membungkus exception menjadi response API yang konsisten. `ReferenceDataSeeder` mengisi data awal Dapur dan Kurir melalui repository.
+Pada mode pengembangan, Vite meneruskan request `/api` ke backend di port `8083`. Controller menerjemahkan HTTP ke kontrak DTO, lalu meneruskan pekerjaan ke service. Aturan bisnis dan transaksi berada di service; repository mengakses persistence melalui JPA. `ApiExceptionHandler` membungkus exception menjadi response API yang konsisten. `ReferenceDataSeeder` mengisi data awal Dapur dan Kurir melalui repository.
 
 Aplikasi ini tetap satu aplikasi monolitik sesuai brief tugas. Diagram menunjukkan batas tanggung jawab layer di dalam aplikasi, bukan service jaringan terpisah.
 
@@ -72,7 +72,28 @@ docker compose up -d simbg-db
 .\gradlew.bat bootRun
 ```
 
-Backend aktif di `http://localhost:8080`; PostgreSQL berjalan di port `5432`. Konfigurasi default database ada di `docker-compose.yml` dan `src/main/resources/application.yaml`. Spring membuat/memperbarui schema melalui JPA. Lima data Dapur dan lima data Kurir di-seed saat tabel referensi masih kosong.
+Backend aktif di `http://localhost:8083`; PostgreSQL berjalan di `localhost:15432`. Konfigurasi default database ada di `docker-compose.yml` dan `src/main/resources/application.yaml`. Spring membuat/memperbarui schema melalui JPA. Lima data Dapur dan lima data Kurir di-seed saat tabel referensi masih kosong.
+
+### Memakai instance PostgreSQL yang sudah ada
+
+Untuk berbagi server PostgreSQL dengan service lain, gunakan database terpisah bernama `simbg3_db` agar skema antarservice tidak tercampur. Jangan jalankan service `simbg-db` dari Compose repo ini pada mode tersebut.
+
+1. Pastikan instance PostgreSQL berjalan dan port-nya dapat diakses dari host. Buat database `simbg3_db` satu kali pada instance tersebut; lewati jika database sudah ada.
+2. Salin `.env.example` menjadi `.env` di folder repo ini. Atur koneksi berikut dengan port, username, dan password instance PostgreSQL yang dipakai:
+
+   ```dotenv
+   DB_URL=jdbc:postgresql://localhost:<port>/simbg3_db
+   DB_USERNAME=postgres
+   DB_PASSWORD=<password PostgreSQL>
+   ```
+
+3. Dari repo ini, jalankan backend:
+
+   ```powershell
+   .\gradlew.bat bootRun
+   ```
+
+Untuk mode database mandiri, gunakan `docker compose up -d simbg-db` dari repo kelompok. Compose kelompok memetakan PostgreSQL container port `5432` ke host port `15432` dan membuat database `simbg3_db`.
 
 Di terminal kedua, dari folder frontend:
 
@@ -81,7 +102,7 @@ npm ci
 npm run dev
 ```
 
-Buka `http://localhost:5173`. Vite meneruskan request `/api` ke `http://localhost:8080`. Karena itu, jalankan backend dan database sebelum menggunakan halaman yang memuat data API.
+Buka `http://localhost:5173`. Vite meneruskan request `/api` ke `http://localhost:8083`. Karena itu, jalankan backend dan database sebelum menggunakan halaman yang memuat data API.
 
 Untuk menghentikan database: `docker compose down`. Data PostgreSQL tersimpan pada volume `simbg-postgres-data`; gunakan `docker compose down -v` hanya jika memang ingin menghapus data lokal.
 

@@ -1,17 +1,17 @@
 services:
   simbg-db:
     image: postgres:16-alpine
-    container_name: simbg3-mbg3-db
+    container_name: simbg3-db-container
     environment:
-      POSTGRES_DB: simbg_mbg3
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-simbg3_db}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:
-      - "5432:5432"
+      - "${DB_LOCAL_PORT:-15432}:5432"
     volumes:
       - simbg-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d simbg_mbg3"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${POSTGRES_DB:-simbg3_db}"]
       interval: 5s
       timeout: 5s
       retries: 10
