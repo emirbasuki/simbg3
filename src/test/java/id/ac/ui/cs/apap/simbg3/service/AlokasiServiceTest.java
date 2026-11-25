@@ -50,7 +50,7 @@ class AlokasiServiceTest {
         Sekolah school = school("SKL0001", 100);
         when(schedules.findById("JDL0001")).thenReturn(Optional.of(schedule));
         when(schools.findById("SKL0001")).thenReturn(Optional.of(school));
-        when(menus.getApprovedMenus("SKL0001", "SD", schedule.getTanggalDistribusi()))
+        when(menus.getApprovedMenus("SKL0001", schedule.getTanggalDistribusi()))
                 .thenReturn(List.of(Map.of("id", "MNS0001")));
 
         var created = service.create("JDL0001", new AlokasiPayload("SKL0001", 120));
@@ -69,7 +69,7 @@ class AlokasiServiceTest {
         JadwalDistribusi schedule = schedule(1_000, 0);
         when(schedules.findById("JDL0001")).thenReturn(Optional.of(schedule));
         when(schools.findById("SKL0001")).thenReturn(Optional.of(school("SKL0001", 100)));
-        when(menus.getApprovedMenus("SKL0001", "SD", schedule.getTanggalDistribusi()))
+        when(menus.getApprovedMenus("SKL0001", schedule.getTanggalDistribusi()))
                 .thenReturn(List.of(Map.of("id", "MNS0001")));
 
         assertThrows(IllegalArgumentException.class,
@@ -107,7 +107,7 @@ class AlokasiServiceTest {
         when(schools.findByDapur_IdAndStatus("DPR0001", StatusSekolah.AKTIF)).thenReturn(List.of(school));
         when(shipments.existsByJadwal_IdAndSekolah_IdAndStatusNot("JDL0001", "SKL0001", StatusPengiriman.DIBATALKAN))
                 .thenReturn(false);
-        when(menus.getApprovedMenus("SKL0001", "SD", schedule.getTanggalDistribusi()))
+        when(menus.getApprovedMenus("SKL0001", schedule.getTanggalDistribusi()))
                 .thenReturn(List.of(Map.of("id", "MNS0001")));
 
         var result = service.generate("JDL0001");

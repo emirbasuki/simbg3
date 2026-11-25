@@ -47,12 +47,11 @@ class RestMbg1ClientTest {
     void requestsApprovedMenusWithRequiredFiltersAndApiKey() {
         response.set("{\"status\":200,\"message\":\"ok\",\"timestamp\":\"2026-11-25T10:00:00+07:00\",\"data\":[{\"id\":\"MNS0001\"}]}");
 
-        var menus = client.getApprovedMenus("SKL0001", "SD", LocalDate.of(2026, 11, 26));
+        var menus = client.getApprovedMenus("SKL0001", LocalDate.of(2026, 11, 26));
 
         assertEquals("MNS0001", menus.getFirst().get("id"));
         assertTrue(request.get().contains("sekolahId=SKL0001"));
         assertTrue(request.get().contains("tanggal=2026-11-26"));
-        assertTrue(request.get().contains("jenjang=SD"));
         assertTrue(request.get().contains("status=DISETUJUI"));
         assertEquals("test-key", apiKey.get());
     }
@@ -60,7 +59,7 @@ class RestMbg1ClientTest {
     @Test
     void nullResponseDataReturnsEmptyList() {
         response.set("{\"status\":200,\"message\":\"ok\",\"timestamp\":\"2026-11-25T10:00:00+07:00\",\"data\":null}");
-        assertTrue(client.getApprovedMenus("SKL0001", "SD", LocalDate.now()).isEmpty());
+        assertTrue(client.getApprovedMenus("SKL0001", LocalDate.now()).isEmpty());
     }
 
     @Test
@@ -68,7 +67,7 @@ class RestMbg1ClientTest {
         responseStatus.set(503);
         response.set("{\"status\":503,\"message\":\"down\",\"timestamp\":\"2026-11-25T10:00:00+07:00\",\"data\":null}");
         ApiException error = assertThrows(ApiException.class,
-                () -> client.getApprovedMenus("SKL0001", "SD", LocalDate.now()));
+                () -> client.getApprovedMenus("SKL0001", LocalDate.now()));
         assertEquals(503, error.status().value());
         assertEquals("Layanan MBG1 tidak tersedia", error.getMessage());
     }

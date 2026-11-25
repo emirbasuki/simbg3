@@ -28,12 +28,11 @@ public class RestMbg1Client implements Mbg1Client {
     }
 
     @Override
-    public List<Map<String, Object>> getApprovedMenus(String schoolId, String schoolLevel, LocalDate distributionDate) {
+    public List<Map<String, Object>> getApprovedMenus(String schoolId, LocalDate distributionDate) {
         try {
             BaseResponse<List<Map<String, Object>>> response = client.get()
                     .uri(builder -> builder.path("/api/internal/menu-siklus")
                             .queryParam("sekolahId", schoolId)
-                            .queryParam("jenjang", schoolLevel)
                             .queryParam("tanggal", distributionDate)
                             .queryParam("status", "DISETUJUI").build())
                     .header("X-API-KEY", apiKey).retrieve().body(LIST_TYPE);

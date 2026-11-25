@@ -56,7 +56,7 @@ class JadwalServiceTest {
                 .thenReturn(false);
         when(schools.findByDapur_IdAndStatus("DPR0001", StatusSekolah.AKTIF))
                 .thenReturn(List.of(school(kitchen)));
-        when(menus.getApprovedMenus("SKL0001", "SD", date)).thenReturn(List.of(Map.of("id", "MNS0001")));
+        when(menus.getApprovedMenus("SKL0001", date)).thenReturn(List.of(Map.of("id", "MNS0001")));
         when(schedules.save(any(JadwalDistribusi.class))).thenAnswer(call -> call.getArgument(0));
 
         var created = service.create(new JadwalPayload("DPR0001", date, 500));
@@ -75,7 +75,7 @@ class JadwalServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.create(
                 new JadwalPayload("DPR0001", LocalDate.now().minusDays(1), 100)));
 
-        verify(menus, never()).getApprovedMenus(any(), any(), any());
+        verify(menus, never()).getApprovedMenus(any(), any());
         verify(schedules, never()).save(any(JadwalDistribusi.class));
     }
 
@@ -130,7 +130,7 @@ class JadwalServiceTest {
         when(schools.findByDapur_IdAndStatus("DPR0001", StatusSekolah.AKTIF)).thenReturn(List.of(school));
         when(shipments.findByJadwal_IdAndStatusNot("JDL0001", StatusPengiriman.DIBATALKAN))
                 .thenReturn(List.of(shipment));
-        when(menus.getApprovedMenus("SKL0001", "SD", schedule.getTanggalDistribusi()))
+        when(menus.getApprovedMenus("SKL0001", schedule.getTanggalDistribusi()))
                 .thenReturn(List.of(Map.of("id", "MNS0001")));
 
         var result = service.finalizeSchedule("JDL0001");
@@ -138,7 +138,7 @@ class JadwalServiceTest {
         assertEquals(StatusJadwal.FINAL, result.status());
 
         schedule.setStatus(StatusJadwal.DRAF);
-        when(menus.getApprovedMenus("SKL0001", "SD", schedule.getTanggalDistribusi())).thenReturn(List.of());
+        when(menus.getApprovedMenus("SKL0001", schedule.getTanggalDistribusi())).thenReturn(List.of());
         assertThrows(IllegalStateException.class, () -> service.finalizeSchedule("JDL0001"));
         assertEquals(StatusJadwal.DRAF, schedule.getStatus());
     }
@@ -160,7 +160,7 @@ class JadwalServiceTest {
                 .thenReturn(false);
         when(shipments.findByJadwal_IdOrderByCreatedAtAsc("JDL0001")).thenReturn(List.of(old));
         when(schools.findByDapur_IdAndStatus("DPR0001", StatusSekolah.AKTIF)).thenReturn(List.of(school));
-        when(menus.getApprovedMenus("SKL0001", "SD", LocalDate.now().plusDays(2)))
+        when(menus.getApprovedMenus("SKL0001", LocalDate.now().plusDays(2)))
                 .thenReturn(List.of(Map.of("id", "MNS0002")));
         when(schedules.save(any(JadwalDistribusi.class))).thenAnswer(call -> call.getArgument(0));
         when(shipments.save(any(Pengiriman.class))).thenAnswer(call -> call.getArgument(0));
