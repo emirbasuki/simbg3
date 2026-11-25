@@ -2,30 +2,102 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'jacoco'
 }
 
-group = 'apap.ti.2026'
+group = 'id.ac.ui.cs.apap'
 version = '0.0.1-SNAPSHOT'
 
 java {
-    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
 }
 
-repositories { mavenCentral() }
+springBoot {
+    mainClass = 'id.ac.ui.cs.apap.simbg3.bootstrap.Simbg3Application'
+}
+
+repositories {
+    mavenCentral()
+}
 
 dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-jackson'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
-    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
-    developmentOnly 'org.springframework.boot:spring-boot-devtools'
     runtimeOnly 'org.postgresql:postgresql'
-    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-    testCompileOnly 'org.projectlombok:lombok'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
 }
 
-tasks.named('test') { useJUnitPlatform() }
+tasks.named('test') {
+    useJUnitPlatform()
+    // The historical TI sample is not part of the MBG3 application and boots its own database context.
+    exclude 'apap/ti/**'
+    finalizedBy tasks.named('jacocoTestReport')
+}
+
+def mbg3ActiveCode = fileTree(layout.buildDirectory.dir('classes/java/main')) {
+    // The repository keeps a historical TI implementation outside the MBG3 runtime.
+    exclude 'apap/ti/**'
+}
+
+jacocoTestReport {
+    classDirectories.setFrom(mbg3ActiveCode)
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+jacocoTestCoverageVerification {
+    classDirectories.setFrom(mbg3ActiveCode)
+    mustRunAfter tasks.named('test')
+    violationRules {
+        rule {
+            element = 'BUNDLE'
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.95
+            }
+        }
+    }
+}
+
+tasks.register('coverage') {
+    group = 'verification'
+    description = 'Runs the complete unit test suite and verifies MBG3 JaCoCo line coverage.'
+    dependsOn tasks.named('test'), tasks.named('jacocoTestCoverageVerification'), tasks.named('jacocoTestReport')
+    doLast {
+        def reportFile = layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.xml').get().asFile
+        def factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        factory.setFeature('http://apache.org/xml/features/nonvalidating/load-external-dtd', false)
+        factory.setFeature('http://xml.org/sax/features/external-general-entities', false)
+        factory.setFeature('http://xml.org/sax/features/external-parameter-entities', false)
+        factory.setXIncludeAware(false)
+        factory.setExpandEntityReferences(false)
+        def document = factory.newDocumentBuilder().parse(reportFile)
+        def counters = document.getElementsByTagName('counter')
+        for (int index = 0; index < counters.length; index++) {
+            def counter = counters.item(index)
+            if (counter.getParentNode().getNodeName() == 'report'
+                    && counter.getAttributes().getNamedItem('type').getNodeValue() == 'LINE') {
+                int covered = counter.getAttributes().getNamedItem('covered').getNodeValue().toInteger()
+                int missed = counter.getAttributes().getNamedItem('missed').getNodeValue().toInteger()
+                println "JaCoCo line coverage: ${String.format(java.util.Locale.ROOT, '%.2f', covered * 100.0 / (covered + missed))}%"
+                break
+            }
+        }
+    }
+}
+
+check.dependsOn jacocoTestCoverageVerification

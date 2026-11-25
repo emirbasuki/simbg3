@@ -1,8 +1,10 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
-    name: simbg3-2406421440-be
+    name: simbg3
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:simbg_mbg3}
+    url: ${DB_URL:jdbc:postgresql://localhost:15432/simbg3_db}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:postgres}
   jpa:
@@ -12,6 +14,22 @@ spring:
     properties:
       hibernate:
         jdbc:
-          time_zone: Asia/Jakarta
+          time_zone: UTC
+  jackson:
+    time-zone: Asia/Jakarta
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:8083}
+  error:
+    include-message: never
+app:
+  security:
+    jwt-secret: ${JWT_SECRET:local-development-secret-change-before-use}
+    api-key: ${API_KEY:local-development-api-key}
+  clients:
+    mbg1-base-url: ${MBG1_BASE_URL:http://localhost:8081}
+    mbg2-base-url: ${MBG2_BASE_URL:http://localhost:8082}
+    timeout-seconds: ${CLIENT_TIMEOUT_SECONDS:5}
+  sync:
+    master-interval-minutes: ${MASTER_SYNC_INTERVAL_MENIT:5}
+  cors:
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:5173}
