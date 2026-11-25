@@ -5,5 +5,5 @@ import java.util.List;
 import java.util.Map;
 
 public interface Mbg1Client {
-    List<Map<String, Object>> getApprovedMenus(String schoolId, LocalDate distributionDate);
+    List<Map<String, Object>> getApprovedMenus(String schoolId, String schoolLevel, LocalDate distributionDate);
 }

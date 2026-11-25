@@ -65,7 +65,7 @@ public class JadwalService {
         if(allocated.isEmpty()) throw new IllegalStateException("Jadwal harus memiliki minimal satu pengiriman");
         List<String> invalidMenus=new ArrayList<>();
         for(Pengiriman shipment:allocated){
-            boolean approved=mbg1Client.getApprovedMenus(shipment.getSekolah().getId(),j.getTanggalDistribusi()).stream()
+            boolean approved=mbg1Client.getApprovedMenus(shipment.getSekolah().getId(),shipment.getSekolah().getJenjang(),j.getTanggalDistribusi()).stream()
                     .anyMatch(menu->Objects.equals(String.valueOf(menu.get("id")),shipment.getMenuSiklusId()));
             if(!approved)invalidMenus.add(shipment.getSekolah().getNamaSekolah());
         }
@@ -96,7 +96,7 @@ public class JadwalService {
             if(school.getStatus()!=StatusSekolah.AKTIF){skipped.add(new SkippedSchoolView(school.getId(),"Sekolah NONAKTIF"));continue;}
             if(school.getDapur()==null||!source.getDapur().getId().equals(school.getDapur().getId())){skipped.add(new SkippedSchoolView(school.getId(),"Sekolah pindah dapur atau belum ditugaskan"));continue;}
             if(school.getKebutuhanPorsiHarian()==null||school.getKebutuhanPorsiHarian()<=0){skipped.add(new SkippedSchoolView(school.getId(),"Kebutuhan porsi belum diisi"));continue;}
-            String approvedMenu=menuId(school.getId(),newDate);
+            String approvedMenu=menuId(school.getId(),school.getJenjang(),newDate);
             if(approvedMenu==null){skipped.add(new SkippedSchoolView(school.getId(),"Menu DISETUJUI tidak tersedia"));continue;}
             int reserve=Math.max(0,old.getJumlahPorsiDikirim()-old.getKebutuhanPorsi());
             candidates.add(new Candidate(school,school.getKebutuhanPorsiHarian()+reserve,approvedMenu));
@@ -111,11 +111,11 @@ public class JadwalService {
     }
     private void record(Pengiriman p,StatusPengiriman previous,StatusPengiriman next,String note){RiwayatStatusPengiriman r=new RiwayatStatusPengiriman();r.setId(nextId("RSP",riwayatRepo));r.setPengiriman(p);r.setStatusSebelumnya(previous);r.setStatusBaru(next);r.setKeterangan(note);var actor=ActorContext.current();r.setDilakukanOleh(actor==null?"SISTEM":actor.id());r.setNamaPelaku(actor==null?"SISTEM":actor.name());r.setRolePengubah(actor==null?"SISTEM":actor.role());r.setSumber(actor==null?"SISTEM":"MANUAL");riwayatRepo.save(r);}
     private void assertDraft(JadwalDistribusi j){if(j.getStatus()!=StatusJadwal.DRAF)throw new IllegalStateException("Hanya jadwal berstatus Draf yang dapat diubah");}
-    private String menuId(String schoolId,LocalDate date){return mbg1Client.getApprovedMenus(schoolId,date).stream().map(row->row.get("id")).filter(Objects::nonNull).map(Object::toString).min(String::compareTo).orElse(null);}
+    private String menuId(String schoolId,String schoolLevel,LocalDate date){return mbg1Client.getApprovedMenus(schoolId,schoolLevel,date).stream().map(row->row.get("id")).filter(Objects::nonNull).map(Object::toString).min(String::compareTo).orElse(null);}
     private int value(Integer value){return value==null?0:value;}
     private void requireApprovedMenuForKitchen(String kitchenId, LocalDate date){
         List<Sekolah> schools=sekolahRepo.findByDapur_IdAndStatus(kitchenId,StatusSekolah.AKTIF);
-        boolean approved=schools.stream().anyMatch(school->!mbg1Client.getApprovedMenus(school.getId(),date).isEmpty());
+        boolean approved=schools.stream().anyMatch(school->!mbg1Client.getApprovedMenus(school.getId(),school.getJenjang(),date).isEmpty());
         if(!approved)throw new IllegalStateException("Menu Siklus DISETUJUI belum tersedia untuk dapur "+kitchenId+" pada tanggal "+date);
     }
     private JadwalDistribusi require(String id){return jadwalRepo.findById(id).orElseThrow(()->new NoSuchElementException("Jadwal distribusi tidak ditemukan"));}
