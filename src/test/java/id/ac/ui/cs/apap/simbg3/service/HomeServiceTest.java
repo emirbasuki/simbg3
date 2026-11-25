@@ -42,10 +42,13 @@ class HomeServiceTest {
         var result = service.get();
 
         assertEquals(1, result.jadwalHariIni().size());
+        assertEquals(1, result.jumlahJadwalHariIni());
         assertEquals(3, result.jadwalHariIni().getFirst().jumlahSekolahTeralokasi());
         assertEquals(1, result.sedangDalamPerjalanan());
         assertEquals(50.0, result.tingkatKeberhasilanBulanIni());
         assertEquals(1, result.pengirimanGagalKedaluwarsaBulanIni());
+        assertEquals(1, result.pengirimanGagalBulanIni());
+        assertEquals(0, result.pengirimanKedaluwarsaBulanIni());
         assertEquals(6, result.porsiTerbuangBulanIni());
     }
 

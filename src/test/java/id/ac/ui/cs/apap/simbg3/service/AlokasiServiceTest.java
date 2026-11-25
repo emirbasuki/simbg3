@@ -91,7 +91,8 @@ class AlokasiServiceTest {
 
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> service.generate("JDL0001"));
 
-        assertTrue(error.getMessage().contains("Tidak ada alokasi yang dibuat"));
+        assertTrue(error.getMessage().contains("Kekurangan 20 porsi"));
+        assertTrue(error.getMessage().contains("tidak ada alokasi yang dibuat"));
         verify(shipments, never()).save(any(Pengiriman.class));
         verify(histories, never()).save(any(RiwayatStatusPengiriman.class));
         assertEquals(50, schedule.getTotalPorsiDialokasikan());

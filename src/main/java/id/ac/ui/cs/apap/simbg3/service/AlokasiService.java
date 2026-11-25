@@ -47,7 +47,7 @@ public class AlokasiService {
   JadwalDistribusi j=requireSchedule(id);DataScope.requireSchedule(ActorContext.require(),j);draft(j);List<Sekolah> active=sekolahRepo.findByDapur_IdAndStatus(j.getDapur().getId(),StatusSekolah.AKTIF).stream().filter(s->s.getKebutuhanPorsiHarian()!=null).toList();
   List<Sekolah> unassigned=active.stream().filter(s->!pengirimanRepo.existsByJadwal_IdAndSekolah_IdAndStatusNot(id,s.getId(),StatusPengiriman.DIBATALKAN)).toList();
   int needed=unassigned.stream().mapToInt(Sekolah::getKebutuhanPorsiHarian).sum();int remaining=j.getTotalPorsiTersedia()-j.getTotalPorsiDialokasikan();
-  if(needed>remaining)throw new IllegalStateException("Sisa porsi tidak mencukupi. Tidak ada alokasi yang dibuat");
+  if(needed>remaining)throw new IllegalStateException("Sisa porsi tidak mencukupi. Kekurangan "+(needed-remaining)+" porsi; tidak ada alokasi yang dibuat");
   Map<String,String> menus=new HashMap<>();
   for(Sekolah s:unassigned){String approved=menuId(s.getId(),j.getTanggalDistribusi());if(approved==null)throw new IllegalStateException("Menu Siklus DISETUJUI untuk sekolah "+s.getNamaSekolah()+" belum tersedia");menus.put(s.getId(),approved);}
   List<PengirimanView> created=new ArrayList<>();

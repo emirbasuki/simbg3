@@ -124,10 +124,8 @@ public class SekolahService {
 
     private void requireScopeForUpdate(Actor actor, Sekolah school, String targetKitchen) {
         if ("KEPALA_SPPG".equals(actor.role()) && (!actor.dapurId().equals(targetKitchen)
-                || school.getDapur() == null || !actor.dapurId().equals(school.getDapur().getId()))) throw forbidden();
+                || (school.getDapur() != null && !actor.dapurId().equals(school.getDapur().getId())))) throw forbidden();
         if (!List.of("ADMIN", "KOORDINATOR_BGN", "KEPALA_SPPG").contains(actor.role())) throw forbidden();
-        if ("KEPALA_SPPG".equals(actor.role()) && school.getDapur() != null
-                && !actor.dapurId().equals(school.getDapur().getId())) throw forbidden();
     }
 
     private ApiException forbidden() {

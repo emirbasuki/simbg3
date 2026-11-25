@@ -40,14 +40,15 @@ public class HomeService {
         long finalCount = month.stream().filter(row -> isFinal(row.getStatus())).count();
         long successCount = month.stream().filter(row -> row.getStatus() == StatusPengiriman.DITERIMA
                 || row.getStatus() == StatusPengiriman.DITERIMA_SEBAGIAN).count();
-        long failed = month.stream().filter(row -> row.getStatus() == StatusPengiriman.GAGAL
-                || row.getStatus() == StatusPengiriman.KEDALUWARSA).count();
+        long failed = month.stream().filter(row -> row.getStatus() == StatusPengiriman.GAGAL).count();
+        long expired = month.stream().filter(row -> row.getStatus() == StatusPengiriman.KEDALUWARSA).count();
         int wasted = month.stream().filter(row -> isFinal(row.getStatus())).mapToInt(row -> Math.max(0,
                 value(row.getJumlahPorsiDikirim()) - (row.getStatus() == StatusPengiriman.GAGAL || row.getStatus() == StatusPengiriman.KEDALUWARSA
                         || row.getStatus() == StatusPengiriman.DITOLAK ? 0 : value(row.getJumlahPorsiDiterima())))).sum();
         double successRate = finalCount == 0 ? 0.0 : successCount * 100.0 / finalCount;
         long enroute = all.stream().filter(row -> row.getStatus() == StatusPengiriman.DALAM_PERJALANAN).count();
-        return new HomeView(todaySchedules, enroute, successRate, failed, wasted);
+        return new HomeView(todaySchedules, todaySchedules.size(), enroute, successRate, failed, expired,
+                failed + expired, wasted);
     }
 
     private boolean isFinal(StatusPengiriman status) {

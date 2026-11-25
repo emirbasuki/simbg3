@@ -24,16 +24,19 @@ class ControllerDelegationTest {
 
     @Test void jadwalReadAndActionEndpointsDelegate() {
         JadwalService schedules=mock(JadwalService.class); DistributionReportService reports=mock(DistributionReportService.class); AlokasiService allocations=mock(AlokasiService.class);
+        when(allocations.generate("JDL0001")).thenReturn(new GenerateAlokasiView(List.of(),0));
         JadwalController controller=new JadwalController(schedules,reports,allocations);
-        controller.all(null,null,null,null,null);controller.get("JDL0001");controller.finalizeSchedule("JDL0001");controller.generate("JDL0001");controller.beritaAcara("JDL0001");
+        controller.all(null,null,null,null,null);controller.get("JDL0001");controller.finalizeSchedule("JDL0001");
+        assertEquals("Tidak ada sekolah yang perlu dialokasikan",controller.generate("JDL0001").message());controller.beritaAcara("JDL0001");
         verify(schedules).all(null,null,null,null,null);verify(schedules).detail("JDL0001");verify(schedules).finalizeSchedule("JDL0001");
         verify(allocations).generate("JDL0001");verify(reports).beritaAcara("JDL0001");
     }
 
     @Test void alokasiAndPengirimanReadEndpointsDelegateAndFilter() {
         AlokasiService allocations=mock(AlokasiService.class); PengirimanService shipments=mock(PengirimanService.class);
+        when(allocations.generate("JDL0001")).thenReturn(new GenerateAlokasiView(List.of(),0));
         AlokasiController allocationController=new AlokasiController(allocations);
-        allocationController.all("JDL0001");allocationController.generate("JDL0001");verify(allocations).bySchedule("JDL0001");verify(allocations).generate("JDL0001");
+        allocationController.all("JDL0001");assertEquals("Tidak ada sekolah yang perlu dialokasikan",allocationController.generate("JDL0001").message());verify(allocations).bySchedule("JDL0001");verify(allocations).generate("JDL0001");
         PengirimanController controller=new PengirimanController(shipments,allocations);
         when(shipments.all()).thenReturn(List.of());controller.all(null,null,null);controller.all("DITERIMA","DPR0001","x");controller.waiting();controller.get("PGR0001");
         verify(shipments,times(2)).all();verify(shipments).waiting();verify(shipments).get("PGR0001");

@@ -33,7 +33,10 @@ public class AlokasiController {
     @PostMapping("/generate")
     @RequireRoles({"PETUGAS_SPPG"})
     public ApiResponse<GenerateAlokasiView> generate(@PathVariable String jadwalId) {
-        return ApiResponse.ok(service.generate(jadwalId));
+        GenerateAlokasiView result = service.generate(jadwalId);
+        return result.pengiriman().isEmpty()
+                ? ApiResponse.of(200, "Tidak ada sekolah yang perlu dialokasikan", result)
+                : ApiResponse.ok(result);
     }
 
     @PutMapping("/{pengirimanId}")

@@ -46,11 +46,8 @@ tasks.named('test') {
 }
 
 def mbg3ActiveCode = fileTree(layout.buildDirectory.dir('classes/java/main')) {
-    // The repository keeps an unused TI implementation and two unscanned prototype packages.
-    // Coverage for MBG3 must measure only classes loaded by Simbg3Application.
+    // The repository keeps a historical TI implementation outside the MBG3 runtime.
     exclude 'apap/ti/**'
-    exclude 'id/ac/ui/cs/apap/simbg3/dapur/**'
-    exclude 'id/ac/ui/cs/apap/simbg3/school/**'
 }
 
 jacocoTestReport {

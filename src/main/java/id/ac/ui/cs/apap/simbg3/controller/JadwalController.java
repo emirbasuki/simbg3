@@ -83,6 +83,9 @@ public class JadwalController {
     @PostMapping("/{id}/generate-alokasi")
     @RequireRoles({"PETUGAS_SPPG"})
     public ApiResponse<GenerateAlokasiView> generate(@PathVariable String id) {
-        return ApiResponse.ok(alokasiService.generate(id));
+        GenerateAlokasiView result = alokasiService.generate(id);
+        return result.pengiriman().isEmpty()
+                ? ApiResponse.of(200, "Tidak ada sekolah yang perlu dialokasikan", result)
+                : ApiResponse.ok(result);
     }
 }

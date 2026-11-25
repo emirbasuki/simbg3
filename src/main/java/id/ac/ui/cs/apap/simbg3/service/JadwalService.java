@@ -79,7 +79,7 @@ public class JadwalService {
         if(pengirimanRepo.existsByJadwal_IdAndStatusIn(id,List.of(StatusPengiriman.DALAM_PERJALANAN,StatusPengiriman.DITERIMA,StatusPengiriman.DITERIMA_SEBAGIAN,StatusPengiriman.DITOLAK,StatusPengiriman.KEDALUWARSA,StatusPengiriman.GAGAL)))
             throw new IllegalStateException("Jadwal tidak dapat dibatalkan karena sudah ada pengiriman yang diberangkatkan");
         for(Pengiriman p:pengirimanRepo.findByJadwal_IdAndStatusNot(id,StatusPengiriman.DIBATALKAN)){
-            StatusPengiriman previous=p.getStatus();p.setStatus(StatusPengiriman.DIBATALKAN);record(p,previous,StatusPengiriman.DIBATALKAN,reason);
+            StatusPengiriman previous=p.getStatus();p.setStatus(StatusPengiriman.DIBATALKAN);record(p,previous,StatusPengiriman.DIBATALKAN,"Dibatalkan otomatis karena jadwal dibatalkan");
         }
         j.setTotalPorsiDialokasikan(0);j.setStatus(StatusJadwal.DIBATALKAN);j.setAlasanPembatalan(reason);return JadwalView.from(j);
     }
@@ -87,6 +87,7 @@ public class JadwalService {
         JadwalDistribusi source=require(sourceId);DataScope.requireSchedule(ActorContext.require(),source);
         if(newDate==null||newDate.isBefore(LocalDate.now(ZoneId.of("Asia/Jakarta"))))throw new IllegalArgumentException("Tanggal distribusi tidak boleh di masa lalu");
         if(jadwalRepo.existsByDapur_IdAndTanggalDistribusiAndStatusNot(source.getDapur().getId(),newDate,StatusJadwal.DIBATALKAN))throw new IllegalStateException("Dapur sudah memiliki jadwal aktif pada tanggal tersebut");
+        requireApprovedMenuForKitchen(source.getDapur().getId(),newDate);
         record Candidate(Sekolah school,int amount,String menuId){}
         List<Candidate> candidates=new ArrayList<>();List<SkippedSchoolView> skipped=new ArrayList<>();
         for(Pengiriman old:pengirimanRepo.findByJadwal_IdOrderByCreatedAtAsc(sourceId)){
@@ -100,9 +101,10 @@ public class JadwalService {
             int reserve=Math.max(0,old.getJumlahPorsiDikirim()-old.getKebutuhanPorsi());
             candidates.add(new Candidate(school,school.getKebutuhanPorsiHarian()+reserve,approvedMenu));
         }
+        int available=Math.min(value(source.getTotalPorsiTersedia()),value(source.getDapur().getKapasitasProduksiHarian()));
         int allocated=candidates.stream().mapToInt(Candidate::amount).sum();
-        if(allocated>source.getTotalPorsiTersedia())throw new IllegalStateException("Alokasi salinan melebihi porsi tersedia. Kekurangan "+(allocated-source.getTotalPorsiTersedia())+" porsi");
-        JadwalDistribusi copy=new JadwalDistribusi();copy.setId(nextId("JDL",jadwalRepo));copy.setDapur(source.getDapur());copy.setTanggalDistribusi(newDate);copy.setTotalPorsiTersedia(source.getTotalPorsiTersedia());copy.setTotalPorsiDialokasikan(allocated);copy.setStatus(StatusJadwal.DRAF);jadwalRepo.save(copy);
+        if(allocated>available)throw new IllegalStateException("Alokasi salinan melebihi kapasitas/porsi tersedia. Kekurangan "+(allocated-available)+" porsi");
+        JadwalDistribusi copy=new JadwalDistribusi();copy.setId(nextId("JDL",jadwalRepo));copy.setDapur(source.getDapur());copy.setTanggalDistribusi(newDate);copy.setTotalPorsiTersedia(available);copy.setTotalPorsiDialokasikan(allocated);copy.setStatus(StatusJadwal.DRAF);jadwalRepo.save(copy);
         List<ScheduleCopyAllocationView> allocations=new ArrayList<>();
         for(Candidate candidate:candidates){Pengiriman shipment=new Pengiriman();shipment.setId(nextId("PGR",pengirimanRepo));shipment.setJadwal(copy);shipment.setSekolah(candidate.school());shipment.setDapurId(source.getDapur().getId());shipment.setNamaDapur(source.getDapur().getNamaDapur());shipment.setMenuSiklusId(candidate.menuId());shipment.setKebutuhanPorsi(candidate.school().getKebutuhanPorsiHarian());shipment.setJumlahPorsiDikirim(candidate.amount());shipment.setStatus(StatusPengiriman.DIJADWALKAN);pengirimanRepo.save(shipment);record(shipment,null,StatusPengiriman.DIJADWALKAN,"Alokasi disalin dari "+sourceId);allocations.add(new ScheduleCopyAllocationView(shipment.getId(),candidate.school().getId(),candidate.amount()));}
         return new ScheduleCopyView(copy.getId(),newDate,copy.getStatus(),copy.getTotalPorsiTersedia(),allocated,allocations,skipped);
@@ -110,6 +112,7 @@ public class JadwalService {
     private void record(Pengiriman p,StatusPengiriman previous,StatusPengiriman next,String note){RiwayatStatusPengiriman r=new RiwayatStatusPengiriman();r.setId(nextId("RSP",riwayatRepo));r.setPengiriman(p);r.setStatusSebelumnya(previous);r.setStatusBaru(next);r.setKeterangan(note);var actor=ActorContext.current();r.setDilakukanOleh(actor==null?"SISTEM":actor.id());r.setNamaPelaku(actor==null?"SISTEM":actor.name());r.setRolePengubah(actor==null?"SISTEM":actor.role());r.setSumber(actor==null?"SISTEM":"MANUAL");riwayatRepo.save(r);}
     private void assertDraft(JadwalDistribusi j){if(j.getStatus()!=StatusJadwal.DRAF)throw new IllegalStateException("Hanya jadwal berstatus Draf yang dapat diubah");}
     private String menuId(String schoolId,LocalDate date){return mbg1Client.getApprovedMenus(schoolId,date).stream().map(row->row.get("id")).filter(Objects::nonNull).map(Object::toString).min(String::compareTo).orElse(null);}
+    private int value(Integer value){return value==null?0:value;}
     private void requireApprovedMenuForKitchen(String kitchenId, LocalDate date){
         List<Sekolah> schools=sekolahRepo.findByDapur_IdAndStatus(kitchenId,StatusSekolah.AKTIF);
         boolean approved=schools.stream().anyMatch(school->!mbg1Client.getApprovedMenus(school.getId(),date).isEmpty());

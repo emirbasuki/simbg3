@@ -39,7 +39,7 @@ public class AuditTrailService {
                 .filter(history -> to == null || !history.getTanggalPerubahan().toLocalDate().isAfter(to))
                 .sorted(Comparator.comparing(RiwayatStatusPengiriman::getTanggalPerubahan).reversed())
                 .map(this::toView).toList();
-        int start = Math.min(page * size, filtered.size());
+        int start = (int) Math.min((long) page * size, filtered.size());
         int end = Math.min(start + size, filtered.size());
         return new AuditTrailPageView(filtered.subList(start, end), page, size, filtered.size());
     }

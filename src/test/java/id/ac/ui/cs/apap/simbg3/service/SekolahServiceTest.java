@@ -70,16 +70,30 @@ class SekolahServiceTest {
     }
 
     @Test
+    void kepalaCanAssignPreviouslyUnassignedSchoolToItsKitchen() {
+        ActorContext.set(new Actor("head", "head", "Head", "KEPALA_SPPG", "DPR0001"));
+        Sekolah unassigned = school("SKL0002", null);
+        Dapur own = kitchen("DPR0001");
+        when(schools.findById("SKL0002")).thenReturn(Optional.of(unassigned));
+        when(kitchens.findById("DPR0001")).thenReturn(Optional.of(own));
+        when(schools.save(any(Sekolah.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var updated = service.updateAssignment(new UpdateSekolahPayload("SKL0002", "DPR0001", 100, "PIC", "0812"));
+
+        assertEquals("DPR0001", updated.dapur().id());
+    }
+
+    @Test
     void rejectsHeadAssignmentOutsideOwnKitchenAndRejectsInactiveSchool() {
         ActorContext.set(new Actor("head", "head", "Head", "KEPALA_SPPG", "DPR0001"));
-        Sekolah unassigned = school("SKL0001", null);
-        when(schools.findById("SKL0001")).thenReturn(Optional.of(unassigned));
+        Sekolah assigned = school("SKL0001", kitchen("DPR0002"));
+        when(schools.findById("SKL0001")).thenReturn(Optional.of(assigned));
         ApiException forbidden = assertThrows(ApiException.class, () -> service.updateAssignment(
                 new UpdateSekolahPayload("SKL0001", "DPR0001", 100, "A", "B")));
         assertEquals(HttpStatus.FORBIDDEN, forbidden.status());
 
         ActorContext.set(new Actor("admin", "admin", "Admin", "ADMIN", null));
-        unassigned.setStatus(StatusSekolah.NONAKTIF);
+        assigned.setStatus(StatusSekolah.NONAKTIF);
         ApiException conflict = assertThrows(ApiException.class, () -> service.updateAssignment(
                 new UpdateSekolahPayload("SKL0001", "DPR0001", 100, "A", "B")));
         assertEquals(HttpStatus.CONFLICT, conflict.status());

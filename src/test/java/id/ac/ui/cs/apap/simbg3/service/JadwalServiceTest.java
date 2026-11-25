@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 import id.ac.ui.cs.apap.simbg3.client.Mbg1Client;
 import id.ac.ui.cs.apap.simbg3.dto.JadwalPayload;
@@ -108,6 +109,7 @@ class JadwalServiceTest {
     void copyScheduleUsesCurrentSchoolNeedAndExistingReserve() {
         ActorContext.set(petugas());
         Dapur kitchen = kitchen();
+        kitchen.setKapasitasProduksiHarian(200);
         JadwalDistribusi source = schedule(kitchen);
         source.setTotalPorsiTersedia(500);
         Sekolah school = school(kitchen);
@@ -119,6 +121,7 @@ class JadwalServiceTest {
         when(schedules.existsByDapur_IdAndTanggalDistribusiAndStatusNot("DPR0001", LocalDate.now().plusDays(2), StatusJadwal.DIBATALKAN))
                 .thenReturn(false);
         when(shipments.findByJadwal_IdOrderByCreatedAtAsc("JDL0001")).thenReturn(List.of(old));
+        when(schools.findByDapur_IdAndStatus("DPR0001", StatusSekolah.AKTIF)).thenReturn(List.of(school));
         when(menus.getApprovedMenus("SKL0001", LocalDate.now().plusDays(2)))
                 .thenReturn(List.of(Map.of("id", "MNS0002")));
         when(schedules.save(any(JadwalDistribusi.class))).thenAnswer(call -> call.getArgument(0));
@@ -127,11 +130,37 @@ class JadwalServiceTest {
         var result = service.copySchedule("JDL0001", LocalDate.now().plusDays(2));
 
         assertEquals(170, result.totalPorsiDialokasikan());
+        assertEquals(200, result.totalPorsiTersedia());
         assertEquals(170, result.pengiriman().getFirst().jumlahPorsiDikirim());
         assertEquals("SKL0001", result.pengiriman().getFirst().sekolahId());
         verify(schedules).save(any(JadwalDistribusi.class));
         verify(shipments).save(any(Pengiriman.class));
         verify(histories).save(any(RiwayatStatusPengiriman.class));
+    }
+
+    @Test
+    void cancellingScheduleRecordsAutomaticReasonForEveryShipment() {
+        ActorContext.set(new Actor("USR0002", "kepala", "Kepala", "KEPALA_SPPG", "DPR0001", null));
+        Dapur kitchen = kitchen();
+        JadwalDistribusi schedule = schedule(kitchen);
+        Pengiriman shipment = new Pengiriman(); shipment.setId("PGR0001"); shipment.setJadwal(schedule);
+        shipment.setSekolah(school(kitchen)); shipment.setStatus(StatusPengiriman.DIJADWALKAN);
+        shipment.setJumlahPorsiDikirim(100);
+        when(schedules.findById("JDL0001")).thenReturn(Optional.of(schedule));
+        when(shipments.existsByJadwal_IdAndStatusIn("JDL0001", List.of(StatusPengiriman.DALAM_PERJALANAN,
+                StatusPengiriman.DITERIMA, StatusPengiriman.DITERIMA_SEBAGIAN, StatusPengiriman.DITOLAK,
+                StatusPengiriman.KEDALUWARSA, StatusPengiriman.GAGAL))).thenReturn(false);
+        when(shipments.findByJadwal_IdAndStatusNot("JDL0001", StatusPengiriman.DIBATALKAN)).thenReturn(List.of(shipment));
+        when(histories.existsById(any())).thenReturn(false);
+
+        var result = service.cancel("JDL0001", "alasan operator");
+
+        assertEquals(StatusJadwal.DIBATALKAN, result.status());
+        assertEquals(StatusPengiriman.DIBATALKAN, shipment.getStatus());
+        assertEquals(0, schedule.getTotalPorsiDialokasikan());
+        var saved = org.mockito.ArgumentCaptor.forClass(RiwayatStatusPengiriman.class);
+        verify(histories).save(saved.capture());
+        assertEquals("Dibatalkan otomatis karena jadwal dibatalkan", saved.getValue().getKeterangan());
     }
 
     private Actor petugas() {
