@@ -44,14 +44,15 @@ public class JwtValidator {
                 throw unauthorized();
             }
             String id = stringClaim(claims, "sub");
-            String username = stringClaim(claims, "username");
+            // Username is useful for display, but it is not part of the MBG3 authorization contract.
+            String username = claims.get("username") instanceof String value ? value : null;
             String name = stringClaim(claims, "nama");
             String role = stringClaim(claims, "role");
             String dapurId = claims.get("dapurId") instanceof String value ? value : null;
             String sekolahId = claims.get("sekolahId") instanceof String value ? value : null;
             if (("KEPALA_SPPG".equals(role) || "PETUGAS_SPPG".equals(role))
-                    && (dapurId == null || dapurId.isBlank())) throw forbidden();
-            if ("OPERATOR_SEKOLAH".equals(role) && (sekolahId == null || sekolahId.isBlank())) throw forbidden();
+                    && (dapurId == null || dapurId.isBlank())) throw unauthorized();
+            if ("OPERATOR_SEKOLAH".equals(role) && (sekolahId == null || sekolahId.isBlank())) throw unauthorized();
             return new Actor(id, username, name, role, dapurId, sekolahId);
         } catch (ApiException exception) {
             throw exception;
@@ -77,7 +78,4 @@ public class JwtValidator {
     }
 
     private ApiException unauthorized() { return new ApiException(HttpStatus.UNAUTHORIZED, UNAUTHORIZED); }
-    private ApiException forbidden() {
-        return new ApiException(HttpStatus.FORBIDDEN, "Anda tidak memiliki akses ke resource ini.");
-    }
 }

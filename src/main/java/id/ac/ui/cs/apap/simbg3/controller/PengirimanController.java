@@ -22,8 +22,19 @@ public class PengirimanController {
 
     @GetMapping
     @RequireRoles({"ADMIN", "KOORDINATOR_BGN", "KEPALA_SPPG", "PETUGAS_SPPG", "OPERATOR_SEKOLAH"})
-    public ApiResponse<List<PengirimanView>> all() {
-        return ApiResponse.ok(service.all());
+    public ApiResponse<List<PengirimanView>> all(@RequestParam(required = false) String status,
+            @RequestParam(required = false) String dapurId, @RequestParam(required = false) String q) {
+        return ApiResponse.ok(service.all().stream()
+                .filter(p -> status == null || p.status().name().equalsIgnoreCase(status))
+                .filter(p -> dapurId == null || dapurId.equals(p.dapurId()))
+                .filter(p -> q == null || q.isBlank() || contains(p.id(), q)
+                        || contains(p.sekolah().namaSekolah(), q) || contains(p.sekolah().npsn(), q))
+                .toList());
+    }
+
+    private boolean contains(String value, String term) {
+        return value != null && value.toLowerCase(java.util.Locale.ROOT)
+                .contains(term.toLowerCase(java.util.Locale.ROOT));
     }
 
     @GetMapping("/antrian-konfirmasi")

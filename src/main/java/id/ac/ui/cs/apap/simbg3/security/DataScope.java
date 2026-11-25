@@ -19,7 +19,7 @@ public final class DataScope {
         String kitchenId = school.getDapur() == null ? null : school.getDapur().getId();
         return switch (actor.role()) {
             case "ADMIN", "KOORDINATOR_BGN" -> true;
-            case "KEPALA_SPPG" -> kitchenId == null || kitchenId.equals(actor.dapurId());
+            case "KEPALA_SPPG" -> kitchenId != null && kitchenId.equals(actor.dapurId());
             case "PETUGAS_SPPG" -> kitchenId != null && kitchenId.equals(actor.dapurId());
             case "OPERATOR_SEKOLAH" -> actor.sekolahId() != null
                     ? actor.sekolahId().equals(school.getId())

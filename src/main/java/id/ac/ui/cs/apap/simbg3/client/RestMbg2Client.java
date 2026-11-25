@@ -61,6 +61,6 @@ public class RestMbg2Client implements Mbg2Client {
     }
 
     private ApiException unavailable() {
-        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Layanan sekolah tidak tersedia");
+        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Layanan MBG2 tidak tersedia");
     }
 }

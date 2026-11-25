@@ -110,7 +110,7 @@ public class SekolahService {
         String assignedKitchen = school.getDapur() == null ? null : school.getDapur().getId();
         return switch (actor.role()) {
             case "ADMIN", "KOORDINATOR_BGN" -> true;
-            case "KEPALA_SPPG" -> assignedKitchen == null || actor.dapurId().equals(assignedKitchen);
+            case "KEPALA_SPPG" -> assignedKitchen != null && actor.dapurId().equals(assignedKitchen);
             case "PETUGAS_SPPG" -> actor.dapurId().equals(assignedKitchen);
             case "OPERATOR_SEKOLAH" -> actor.sekolahId() != null ? actor.sekolahId().equals(school.getId())
                     : actor.id().equals(school.getOperatorSekolahId());
@@ -123,7 +123,8 @@ public class SekolahService {
     }
 
     private void requireScopeForUpdate(Actor actor, Sekolah school, String targetKitchen) {
-        if ("KEPALA_SPPG".equals(actor.role()) && !actor.dapurId().equals(targetKitchen)) throw forbidden();
+        if ("KEPALA_SPPG".equals(actor.role()) && (!actor.dapurId().equals(targetKitchen)
+                || school.getDapur() == null || !actor.dapurId().equals(school.getDapur().getId()))) throw forbidden();
         if (!List.of("ADMIN", "KOORDINATOR_BGN", "KEPALA_SPPG").contains(actor.role())) throw forbidden();
         if ("KEPALA_SPPG".equals(actor.role()) && school.getDapur() != null
                 && !actor.dapurId().equals(school.getDapur().getId())) throw forbidden();

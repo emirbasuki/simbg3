@@ -33,8 +33,8 @@ class JwtValidatorTest {
     }
 
     @Test
-    void kitchenRoleWithoutKitchenIsForbidden() {
-        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,
+    void kitchenRoleWithoutKitchenIsUnauthorized() {
+        assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ApiException.class,
                 () -> validator.validate(token("PETUGAS_SPPG", null, Instant.now().plusSeconds(60)))).status());
     }
 

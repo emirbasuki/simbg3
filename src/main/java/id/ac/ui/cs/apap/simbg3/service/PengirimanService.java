@@ -15,6 +15,7 @@ import java.util.*;
 
 @Service
 public class PengirimanService {
+ private static final ZoneId JAKARTA = ZoneId.of("Asia/Jakarta");
  private final PengirimanRepository pengirimanRepo;private final JadwalDistribusiRepository jadwalRepo;private final KurirRepository kurirRepo;private final RiwayatStatusPengirimanRepository historyRepo;
  public PengirimanService(PengirimanRepository p,JadwalDistribusiRepository j,KurirRepository k,RiwayatStatusPengirimanRepository h){pengirimanRepo=p;jadwalRepo=j;kurirRepo=k;historyRepo=h;}
  @Transactional(readOnly=true) public List<PengirimanView> all(){var actor=ActorContext.require();return pengirimanRepo.findAllByOrderByCreatedAtDesc().stream().filter(p->DataScope.canAccessShipment(actor,p)).map(PengirimanView::from).toList();}
@@ -33,9 +34,10 @@ public class PengirimanService {
  @Transactional public PengirimanDetailView dispatch(String id,KeberangkatanPayload body){
   Pengiriman p=require(id);DataScope.requireShipment(ActorContext.require(),p);if(p.getStatus()!=StatusPengiriman.DIJADWALKAN)throw new IllegalStateException("Hanya pengiriman Dijadwalkan yang dapat diberangkatkan");
   if(p.getJadwal().getStatus()!=StatusJadwal.FINAL)throw new IllegalStateException("Jadwal harus difinalkan sebelum pengiriman diberangkatkan");
-  if(!body.waktuBerangkat().toLocalDate().equals(p.getJadwal().getTanggalDistribusi()))throw new IllegalArgumentException("Waktu berangkat harus berada pada tanggal distribusi");
+  OffsetDateTime departure = body.waktuBerangkat().atZoneSameInstant(JAKARTA).toOffsetDateTime();
+  if(!departure.toLocalDate().equals(p.getJadwal().getTanggalDistribusi()))throw new IllegalArgumentException("Waktu berangkat harus berada pada tanggal distribusi");
   Kurir courier=kurirRepo.findById(body.kurirId()).orElseThrow(()->new NoSuchElementException("Kurir tidak ditemukan"));
-  p.setKurir(courier);p.setWaktuBerangkat(body.waktuBerangkat());p.setBatasWaktuTiba(body.waktuBerangkat().plusMinutes(240));p.setKodeKonfirmasi(newConfirmationCode());
+  p.setKurir(courier);p.setWaktuBerangkat(departure);p.setBatasWaktuTiba(departure.plusMinutes(240));p.setKodeKonfirmasi(newConfirmationCode());
   StatusPengiriman before=p.getStatus();p.setStatus(StatusPengiriman.DALAM_PERJALANAN);record(p,before,p.getStatus(),"Diberangkatkan bersama kurir "+courier.getId());return get(id);
  }
  @Transactional public PengirimanDetailView fail(String id,String reason){
@@ -50,12 +52,13 @@ public class PengirimanService {
   if(!"OPERATOR_SEKOLAH".equals(actor.role())||!DataScope.canAccessShipment(actor,p))throw invalidConfirmationCode();
   if(p.getStatus()!=StatusPengiriman.DALAM_PERJALANAN)throw new IllegalStateException("Pengiriman tidak sedang menunggu konfirmasi");
   if(p.getKodeKonfirmasi()==null||!p.getKodeKonfirmasi().equals(body.kodeKonfirmasi().trim().toUpperCase(Locale.ROOT)))throw invalidConfirmationCode();
-  if(body.waktuDiterima().isBefore(p.getWaktuBerangkat()))throw new IllegalArgumentException("Waktu diterima tidak boleh sebelum waktu berangkat");
-  p.setWaktuDiterima(body.waktuDiterima());StatusPengiriman before=p.getStatus();
-  if(body.waktuDiterima().isAfter(p.getBatasWaktuTiba())){
+  OffsetDateTime receivedAt = body.waktuDiterima().atZoneSameInstant(JAKARTA).toOffsetDateTime();
+  if(receivedAt.isBefore(p.getWaktuBerangkat()))throw new IllegalArgumentException("Waktu diterima tidak boleh sebelum waktu berangkat");
+  p.setWaktuDiterima(receivedAt);StatusPengiriman before=p.getStatus();
+  if(receivedAt.isAfter(p.getBatasWaktuTiba())){
    String recipient=body.namaPenerimaSekolah()==null||body.namaPenerimaSekolah().isBlank()?actor.name():body.namaPenerimaSekolah();
    p.setStatus(StatusPengiriman.KEDALUWARSA);p.setJumlahPorsiDiterima(0);p.setKondisiPenerimaan(null);p.setNamaPenerimaSekolah(recipient);p.setCatatanPenerimaan(body.catatanPenerimaan());
-   long mins=Duration.between(p.getWaktuBerangkat(),body.waktuDiterima()).toMinutes();record(p,before,p.getStatus(),"Diterima "+mins+" menit setelah berangkat, melewati batas waktu 240 menit");
+   long mins=Duration.between(p.getWaktuBerangkat(),receivedAt).toMinutes();record(p,before,p.getStatus(),"Diterima "+mins+" menit setelah berangkat, melewati batas waktu 240 menit");
   } else {
    String recipient=body.namaPenerimaSekolah()==null||body.namaPenerimaSekolah().isBlank()?actor.name():body.namaPenerimaSekolah();
    if(body.jenisKonfirmasi()==null)throw new IllegalArgumentException("Jenis konfirmasi wajib diisi");

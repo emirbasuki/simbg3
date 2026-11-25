@@ -22,7 +22,7 @@ public class ApiKeyInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true;
         String supplied = request.getHeader("X-API-KEY");
-        boolean valid = supplied != null && MessageDigest.isEqual(apiKey,
+        boolean valid = apiKey.length > 0 && supplied != null && !supplied.isBlank() && MessageDigest.isEqual(apiKey,
                 supplied.getBytes(StandardCharsets.UTF_8));
         if (!valid) throw new ApiException(HttpStatus.UNAUTHORIZED, "Unauthorized");
         return true;

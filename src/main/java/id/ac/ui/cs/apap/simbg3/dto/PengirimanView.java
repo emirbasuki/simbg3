@@ -3,11 +3,13 @@ package id.ac.ui.cs.apap.simbg3.dto;
 import id.ac.ui.cs.apap.simbg3.model.*;
 import id.ac.ui.cs.apap.simbg3.security.Actor;
 import id.ac.ui.cs.apap.simbg3.security.ActorContext;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.OffsetDateTime;
 
 public record PengirimanView(String id, String jadwalId, SekolahView sekolah, String kurirId,
         String namaKurir, Integer kebutuhanPorsi, Integer jumlahPorsiDikirim, StatusPengiriman status,
-        String kodeKonfirmasi, OffsetDateTime waktuBerangkat, OffsetDateTime batasWaktuTiba,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String kodeKonfirmasi,
+        OffsetDateTime waktuBerangkat, OffsetDateTime batasWaktuTiba,
         OffsetDateTime waktuDiterima, Integer jumlahPorsiDiterima, KondisiPenerimaan kondisiPenerimaan,
         String namaPenerimaSekolah, String catatanPenerimaan, OffsetDateTime createdAt,
         OffsetDateTime updatedAt, String menuSiklusId, String dapurId, String namaDapur) {

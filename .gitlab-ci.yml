@@ -31,8 +31,8 @@ verify:
     POSTGRES_DB: simbg3_test
     POSTGRES_USER: simbg
     POSTGRES_PASSWORD: simbg
-    JWT_SECRET: "ci-test-secret-at-least-32-characters"
-    API_KEY: "ci-test-api-key"
+    JWT_SECRET: 35AVpfEpfEQfsFCW9wMh6i1m83IRc915
+    API_KEY: QJCIURuGrt3o2Jt1QTMG4avdqmMLpgbdBKNsix+4gY4=
   script:
     - gradle --no-daemon clean test jacocoTestCoverageVerification
   artifacts:

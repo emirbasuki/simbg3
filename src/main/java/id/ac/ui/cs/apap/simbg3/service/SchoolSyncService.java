@@ -9,7 +9,6 @@ import id.ac.ui.cs.apap.simbg3.model.StatusJadwal;
 import id.ac.ui.cs.apap.simbg3.model.StatusPengiriman;
 import id.ac.ui.cs.apap.simbg3.model.StatusSekolah;
 import id.ac.ui.cs.apap.simbg3.repository.SekolahRepository;
-import id.ac.ui.cs.apap.simbg3.repository.DapurRepository;
 import id.ac.ui.cs.apap.simbg3.repository.PengirimanRepository;
 import id.ac.ui.cs.apap.simbg3.repository.RiwayatStatusPengirimanRepository;
 import org.slf4j.Logger;
@@ -20,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
@@ -27,22 +27,20 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 public class SchoolSyncService {
+    private static final ZoneId JAKARTA = ZoneId.of("Asia/Jakarta");
     private static final Logger log = LoggerFactory.getLogger(SchoolSyncService.class);
     private final SekolahRepository repository;
     private final Mbg2Client mbg2Client;
     private final PengirimanRepository shipments;
     private final RiwayatStatusPengirimanRepository histories;
-    private final DapurRepository dapurs;
     private final AtomicBoolean running = new AtomicBoolean();
 
     public SchoolSyncService(SekolahRepository repository, Mbg2Client mbg2Client,
-                             PengirimanRepository shipments, RiwayatStatusPengirimanRepository histories,
-                             DapurRepository dapurs) {
+                             PengirimanRepository shipments, RiwayatStatusPengirimanRepository histories) {
         this.repository = repository;
         this.mbg2Client = mbg2Client;
         this.shipments = shipments;
         this.histories = histories;
-        this.dapurs = dapurs;
     }
 
     @Transactional
@@ -50,7 +48,7 @@ public class SchoolSyncService {
         if (!running.compareAndSet(false, true)) {
             if (manual) throw new ApiException(HttpStatus.CONFLICT, "Sinkronisasi sedang berjalan");
             return Map.of("jumlahDitambahkan", 0, "jumlahDiperbarui", 0,
-                    "waktuSinkron", OffsetDateTime.now(), "dilewati", true);
+                    "waktuSinkron", OffsetDateTime.now(JAKARTA), "dilewati", true);
         }
         try {
             OffsetDateTime cursor = full ? null : repository.findAll().stream()
@@ -72,7 +70,6 @@ public class SchoolSyncService {
                 String status = text(row, "statusMitra");
                 if (status == null) status = text(row, "status");
                 schoolServiceUpsert(school, row, status);
-                seedLocalAssignment(school);
                 repository.save(school);
                 if (oldStatus == StatusSekolah.AKTIF && school.getStatus() == StatusSekolah.NONAKTIF) {
                     cancelDraftDeliveries(school);
@@ -80,13 +77,13 @@ public class SchoolSyncService {
                 if (exists) updated++; else added++;
             }
             return Map.of("jumlahDitambahkan", added, "jumlahDiperbarui", updated,
-                    "waktuSinkron", OffsetDateTime.now());
+                    "waktuSinkron", OffsetDateTime.now(JAKARTA));
         } catch (RuntimeException exception) {
             if (manual) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Layanan MBG2 tidak tersedia");
             log.warn("Sinkronisasi sekolah gagal; replika terakhir tetap digunakan", exception);
             return Map.of("jumlahDitambahkan", 0, "jumlahDiperbarui", 0,
-                    "waktuSinkron", OffsetDateTime.now(), "gagal", true);
+                    "waktuSinkron", OffsetDateTime.now(JAKARTA), "gagal", true);
         } finally {
             running.set(false);
         }
@@ -99,7 +96,7 @@ public class SchoolSyncService {
         Sekolah school=repository.findById(id).orElseGet(()->{Sekolah created=new Sekolah();created.setId(id);return created;});
         StatusSekolah oldStatus=school.getStatus();
         String status=text(row,"statusMitra");if(status==null)status=text(row,"status");
-        schoolServiceUpsert(school,row,status);seedLocalAssignment(school);repository.save(school);
+        schoolServiceUpsert(school,row,status);repository.save(school);
         if(oldStatus==StatusSekolah.AKTIF&&school.getStatus()==StatusSekolah.NONAKTIF)cancelDraftDeliveries(school);
     }
 
@@ -116,14 +113,14 @@ public class SchoolSyncService {
         String name = text(row, "namaSekolah");
         school.setNamaSekolah(name == null ? text(row, "nama") : name);
         String level=text(row,"jenjang");
-        school.setJenjang("SMA/SMK".equalsIgnoreCase(level)?"SMA_SMK":level);
+        school.setJenjang(normalizeJenjang(level));
         school.setAlamat(address(row));
         school.setStatus("AKTIF".equalsIgnoreCase(status)
                 ? id.ac.ui.cs.apap.simbg3.model.StatusSekolah.AKTIF
                 : id.ac.ui.cs.apap.simbg3.model.StatusSekolah.NONAKTIF);
         school.setOperatorSekolahId(text(row, "operatorSekolahId"));
         school.setUpdatedAtMbg2(parseDate(text(row, "updatedAt")));
-        school.setTerakhirSinkronAt(OffsetDateTime.now());
+        school.setTerakhirSinkronAt(OffsetDateTime.now(JAKARTA));
     }
 
     private String address(Map<String,Object> row) {
@@ -144,18 +141,20 @@ public class SchoolSyncService {
         return value==null?null:value.toString();
     }
 
-    private void seedLocalAssignment(Sekolah school) {
-        if(school.getDapur()!=null)return;
-        dapurs.findAll().stream().filter(d->"AKTIF".equalsIgnoreCase(d.getStatus())).findFirst().ifPresent(d->{
-            school.setDapur(d);
-            school.setKebutuhanPorsiHarian(Math.min(100,d.getKapasitasProduksiHarian()));
-        });
-    }
-
     private OffsetDateTime parseDate(String value) {
         if (value == null) return null;
-        try { return OffsetDateTime.parse(value); }
+        try { return OffsetDateTime.parse(value).atZoneSameInstant(JAKARTA).toOffsetDateTime(); }
         catch (DateTimeParseException exception) { return null; }
+    }
+
+    private String normalizeJenjang(String value) {
+        if (value == null || value.isBlank()) return null;
+        String normalized = value.trim().toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
+        return switch (normalized) {
+            case "SD", "SMP" -> normalized;
+            case "SMA", "SMK", "SMA_SMK" -> "SMA_SMK";
+            default -> normalized;
+        };
     }
 
     private void cancelDraftDeliveries(Sekolah school) {
