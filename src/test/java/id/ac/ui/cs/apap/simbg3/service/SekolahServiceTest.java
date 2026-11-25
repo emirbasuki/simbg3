@@ -1,0 +1,122 @@
+package id.ac.ui.cs.apap.simbg3.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import id.ac.ui.cs.apap.simbg3.dto.UpdateSekolahPayload;
+import id.ac.ui.cs.apap.simbg3.model.*;
+import id.ac.ui.cs.apap.simbg3.repository.*;
+import id.ac.ui.cs.apap.simbg3.security.Actor;
+import id.ac.ui.cs.apap.simbg3.security.ActorContext;
+import java.util.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import id.ac.ui.cs.apap.simbg3.api.ApiException;
+
+class SekolahServiceTest {
+    private final SekolahRepository schools = mock(SekolahRepository.class);
+    private final DapurRepository kitchens = mock(DapurRepository.class);
+    private final PengirimanRepository shipments = mock(PengirimanRepository.class);
+    private final RiwayatStatusPengirimanRepository histories = mock(RiwayatStatusPengirimanRepository.class);
+    private final SekolahService service = new SekolahService(schools, kitchens, shipments, histories);
+
+    @AfterEach void clearActor() { ActorContext.clear(); }
+
+    @Test
+    void kepalaSeesOnlySchoolsAssignedToItsKitchen() {
+        Dapur own = kitchen("DPR0001"); Dapur other = kitchen("DPR0002");
+        Sekolah first = school("SKL0001", own); Sekolah second = school("SKL0002", other);
+        Sekolah unassigned = school("SKL0003", null);
+        ActorContext.set(new Actor("u", "kepala", "Kepala", "KEPALA_SPPG", "DPR0001"));
+        when(schools.findAll()).thenReturn(List.of(first, second, unassigned));
+
+        var result = service.findAll();
+
+        assertEquals(List.of("SKL0001"), result.stream().map(row -> row.id()).toList());
+    }
+
+    @Test
+    void detailIncludesRecipientSummaryAndHistory() {
+        ActorContext.set(new Actor("admin", "admin", "Admin", "ADMIN", null));
+        Sekolah school = school("SKL0001", kitchen("DPR0001"));
+        when(schools.findById("SKL0001")).thenReturn(Optional.of(school));
+        when(shipments.findBySekolah_IdOrderByJadwal_TanggalDistribusiDesc("SKL0001")).thenReturn(List.of());
+
+        var detail = service.findById("SKL0001", Map.of("penerimaAktif", 90), true);
+
+        assertEquals(90, detail.penerimaAktifMbg2());
+        assertEquals(10, detail.penerimaAktifTersedia());
+        assertTrue(detail.rekapPenerimaTersedia());
+        assertFalse(detail.peringatanKebutuhanNegatif());
+    }
+
+    @Test
+    void assignmentUpdatesSchoolWhenAdminSelectsActiveKitchen() {
+        ActorContext.set(new Actor("admin", "admin", "Admin", "ADMIN", null));
+        Sekolah school = school("SKL0001", kitchen("DPR0001"));
+        Dapur target = kitchen("DPR0002");
+        when(schools.findById("SKL0001")).thenReturn(Optional.of(school));
+        when(kitchens.findById("DPR0002")).thenReturn(Optional.of(target));
+        when(shipments.existsBySekolah_IdAndStatusIn(eq("SKL0001"), anyList())).thenReturn(false);
+        when(schools.save(any(Sekolah.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var updated = service.updateAssignment(new UpdateSekolahPayload("SKL0001", "DPR0002", 120, "Nina", "0812"));
+
+        assertEquals("DPR0002", updated.dapur().id());
+        assertEquals(120, updated.kebutuhanPorsiHarian());
+        assertEquals("Nina", updated.namaKontak());
+    }
+
+    @Test
+    void rejectsHeadAssignmentOutsideOwnKitchenAndRejectsInactiveSchool() {
+        ActorContext.set(new Actor("head", "head", "Head", "KEPALA_SPPG", "DPR0001"));
+        Sekolah unassigned = school("SKL0001", null);
+        when(schools.findById("SKL0001")).thenReturn(Optional.of(unassigned));
+        ApiException forbidden = assertThrows(ApiException.class, () -> service.updateAssignment(
+                new UpdateSekolahPayload("SKL0001", "DPR0001", 100, "A", "B")));
+        assertEquals(HttpStatus.FORBIDDEN, forbidden.status());
+
+        ActorContext.set(new Actor("admin", "admin", "Admin", "ADMIN", null));
+        unassigned.setStatus(StatusSekolah.NONAKTIF);
+        ApiException conflict = assertThrows(ApiException.class, () -> service.updateAssignment(
+                new UpdateSekolahPayload("SKL0001", "DPR0001", 100, "A", "B")));
+        assertEquals(HttpStatus.CONFLICT, conflict.status());
+    }
+
+    @Test
+    void rejectsCapacityAboveKitchenAndAssignmentDuringActiveShipment() {
+        ActorContext.set(new Actor("admin", "admin", "Admin", "ADMIN", null));
+        Sekolah school = school("SKL0001", kitchen("DPR0001"));
+        when(schools.findById("SKL0001")).thenReturn(Optional.of(school));
+        Dapur kitchen = kitchen("DPR0002"); kitchen.setKapasitasProduksiHarian(99);
+        when(kitchens.findById("DPR0002")).thenReturn(Optional.of(kitchen));
+        ApiException tooLarge = assertThrows(ApiException.class, () -> service.updateAssignment(
+                new UpdateSekolahPayload("SKL0001", "DPR0002", 100, "A", "B")));
+        assertEquals(HttpStatus.BAD_REQUEST, tooLarge.status());
+
+        kitchen.setKapasitasProduksiHarian(500);
+        when(shipments.existsBySekolah_IdAndStatusIn(eq("SKL0001"), anyList())).thenReturn(true);
+        ApiException active = assertThrows(ApiException.class, () -> service.updateAssignment(
+                new UpdateSekolahPayload("SKL0001", "DPR0002", 100, "A", "B")));
+        assertEquals(HttpStatus.CONFLICT, active.status());
+    }
+
+    @Test
+    void upsertFromMasterNormalizesStatusAndPreservesExistingAssignment() {
+        Sekolah school = school("SKL0001", kitchen("DPR0001"));
+        when(schools.findById("SKL0001")).thenReturn(Optional.of(school));
+        when(schools.save(any(Sekolah.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var updated = service.upsertFromMbg2("SKL0001", "12345678", "Sekolah", "SMA_SMK",
+                "Alamat", "NONAKTIF", "OP1", null);
+
+        assertEquals(StatusSekolah.NONAKTIF, updated.status());
+        assertEquals("DPR0001", updated.dapur().id());
+        assertEquals("Sekolah", updated.namaSekolah());
+    }
+
+    private Dapur kitchen(String id) { Dapur d=new Dapur(); d.setId(id); d.setNamaDapur(id); d.setStatus("AKTIF"); d.setKapasitasProduksiHarian(500); return d; }
+    private Sekolah school(String id, Dapur dapur) { Sekolah s=new Sekolah(); s.setId(id); s.setNamaSekolah(id); s.setDapur(dapur); s.setStatus(StatusSekolah.AKTIF); s.setKebutuhanPorsiHarian(100); return s; }
+}
