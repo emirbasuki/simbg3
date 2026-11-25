@@ -30,6 +30,8 @@ class JwtValidatorTest {
                 () -> validator.validate(token("ADMIN", null, Instant.now().minusSeconds(1)))).status());
         assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ApiException.class,
                 () -> validator.validate("bad.jwt")).status());
+        assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ApiException.class,
+                () -> validator.validate("!@!.!@!.!@!")).status());
     }
 
     @Test

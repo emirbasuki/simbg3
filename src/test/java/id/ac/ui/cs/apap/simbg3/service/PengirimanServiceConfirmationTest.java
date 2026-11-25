@@ -103,6 +103,22 @@ class PengirimanServiceConfirmationTest {
     }
 
     @Test
+    void operatorMayRejectWithReasonAndBlankReasonIsInvalid(){
+        ActorContext.set(new Actor("USR0001","operator","Nadia","OPERATOR_SEKOLAH",null,"SKL0001"));
+        Pengiriman shipment=shipmentForLifecycle();
+        when(shipments.findById("PGR0001")).thenReturn(Optional.of(shipment));
+        assertThrows(IllegalArgumentException.class,()->service.confirm(new id.ac.ui.cs.apap.simbg3.dto.KonfirmasiPayload(
+                "PGR0001","ABC123",OffsetDateTime.parse("2026-11-24T11:00:00+07:00"),"TOLAK",null,"BAIK","Nadia"," ")));
+
+        when(shipments.findByJadwal_IdAndStatusNot("JDL0001",StatusPengiriman.DIBATALKAN)).thenReturn(List.of(shipment));
+        var rejected=service.confirm(new id.ac.ui.cs.apap.simbg3.dto.KonfirmasiPayload(
+                "PGR0001","ABC123",OffsetDateTime.parse("2026-11-24T11:00:00+07:00"),"TOLAK",null,"RUSAK","Nadia","kemasan rusak"));
+        assertEquals(StatusPengiriman.DITOLAK,rejected.status());
+        assertEquals(0,shipment.getJumlahPorsiDiterima());
+        assertEquals(StatusJadwal.SELESAI,shipment.getJadwal().getStatus());
+    }
+
+    @Test
     void dispatchSetsDeadlineAndSixCharacterConfirmationCode() {
         ActorContext.set(new Actor("USR0002", "petugas", "Petugas", "PETUGAS_SPPG", "DPR0001", null));
         Pengiriman shipment = shipmentForLifecycle();

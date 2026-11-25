@@ -106,6 +106,16 @@ Buka `http://localhost:5173`. Vite meneruskan request `/api` ke `http://localhos
 
 Untuk menghentikan database: `docker compose down`. Data PostgreSQL tersimpan pada volume `simbg-postgres-data`; gunakan `docker compose down -v` hanya jika memang ingin menghapus data lokal.
 
+## Test dan coverage
+
+Jalankan suite yang sama dengan job `verify` GitLab dari terminal VS Code, pada folder backend:
+
+```powershell
+.\gradlew.bat clean coverage
+```
+
+Task `coverage` menjalankan semua unit test Gradle, membuat report JaCoCo, mencetak persentase line coverage, dan memverifikasi minimum 95%. Buka `build/reports/jacoco/test/html/index.html` untuk melihat rincian. Tombol **Run Test with Coverage** dari Java Test Runner VS Code memakai runner coverage IDE sendiri; angkanya tidak identik dengan JaCoCo. Untuk angka yang dibandingkan dengan GitLab, jalankan task Gradle di atas.
+
 ## Kontrak respons
 
 Respons sukses dan error menggunakan envelope yang sama. Field `status` di body mengikuti HTTP status.

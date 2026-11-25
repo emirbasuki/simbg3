@@ -101,4 +101,62 @@ class SchoolSyncServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST, error.status());
         verifyNoInteractions(schools);
     }
+
+    @Test
+    void concurrentSyncIsSkippedForSchedulerAndRejectedForManualRequest() throws Exception {
+        var field=SchoolSyncService.class.getDeclaredField("running");
+        field.setAccessible(true);
+        var running=(java.util.concurrent.atomic.AtomicBoolean)field.get(service);
+        running.set(true);
+        try {
+            var skipped=service.synchronize(false,false);
+            assertEquals(true,skipped.get("dilewati"));
+            ApiException conflict=assertThrows(ApiException.class,()->service.synchronize(false,true));
+            assertEquals(HttpStatus.CONFLICT,conflict.status());
+            verifyNoInteractions(mbg2);
+        } finally { running.set(false); }
+    }
+
+    @Test
+    void scheduledSyncUsesIncrementalCursorAndAcceptsFallbackFields(){
+        when(schools.findAll()).thenReturn(List.of());
+        when(mbg2.getSchools(null)).thenReturn(List.of(Map.of("id","SKL0099","nama","Sekolah Uji",
+                "jenjang","Pendidikan Khusus","status","AKTIF","desa",Map.of("name","Depok"),
+                "updatedAt","not-a-timestamp")));
+        when(schools.existsById("SKL0099")).thenReturn(false);
+        when(schools.findById("SKL0099")).thenReturn(Optional.empty());
+        when(schools.save(any(Sekolah.class))).thenAnswer(call->call.getArgument(0));
+
+        service.scheduledSync();
+
+        var captor=org.mockito.ArgumentCaptor.forClass(Sekolah.class);
+        verify(schools).save(captor.capture());
+        assertEquals("Sekolah Uji",captor.getValue().getNamaSekolah());
+        assertEquals("Depok",captor.getValue().getAlamat());
+        assertEquals("PENDIDIKAN_KHUSUS",captor.getValue().getJenjang());
+        assertNull(captor.getValue().getUpdatedAtMbg2());
+    }
+
+    @Test
+    void fullSyncDeactivationCancelsDraftDeliveriesAndKeepsAudit(){
+        Sekolah school=new Sekolah();school.setId("SKL0001");school.setStatus(StatusSekolah.AKTIF);
+        Dapur kitchen=new Dapur();kitchen.setId("DPR0001");
+        JadwalDistribusi schedule=new JadwalDistribusi();schedule.setId("JDL0001");schedule.setDapur(kitchen);
+        schedule.setStatus(StatusJadwal.DRAF);schedule.setTotalPorsiDialokasikan(50);
+        Pengiriman shipment=new Pengiriman();shipment.setId("PGR0001");shipment.setSekolah(school);shipment.setJadwal(schedule);
+        shipment.setJumlahPorsiDikirim(50);shipment.setStatus(StatusPengiriman.DIJADWALKAN);
+        when(mbg2.getSchools(null)).thenReturn(List.of(Map.of("id","SKL0001","statusMitra","NONAKTIF")));
+        when(schools.existsById("SKL0001")).thenReturn(true);
+        when(schools.findById("SKL0001")).thenReturn(Optional.of(school));
+        when(schools.save(any(Sekolah.class))).thenAnswer(call->call.getArgument(0));
+        when(shipments.findBySekolah_IdOrderByJadwal_TanggalDistribusiDesc("SKL0001")).thenReturn(List.of(shipment));
+        when(histories.existsById(any())).thenReturn(false);
+
+        service.synchronize(true,true);
+
+        assertEquals(StatusSekolah.NONAKTIF,school.getStatus());
+        assertEquals(StatusPengiriman.DIBATALKAN,shipment.getStatus());
+        assertEquals(0,schedule.getTotalPorsiDialokasikan());
+        verify(histories).save(any(RiwayatStatusPengiriman.class));
+    }
 }

@@ -80,6 +80,44 @@ class JadwalServiceTest {
     }
 
     @Test
+    void listGetDetailAndUpdateExposeScopedScheduleData() {
+        ActorContext.set(petugas());
+        Dapur kitchen=kitchen();
+        JadwalDistribusi schedule=schedule(kitchen);
+        Sekolah school=school(kitchen);
+        when(schedules.findAllByOrderByTanggalDistribusiDesc()).thenReturn(List.of(schedule));
+        when(shipments.findByJadwal_IdAndStatusNot("JDL0001",StatusPengiriman.DIBATALKAN)).thenReturn(List.of());
+        when(schools.findByDapur_IdAndStatus("DPR0001",StatusSekolah.AKTIF)).thenReturn(List.of(school));
+        when(schedules.findById("JDL0001")).thenReturn(Optional.of(schedule));
+
+        assertEquals(1,service.all(null,null,null,null,null).size());
+        assertEquals(1,service.all("DRAF","DPR0001",schedule.getTanggalDistribusi(),
+                schedule.getTanggalDistribusi(),"dapur").size());
+        assertTrue(service.all(null,null,null,null,"tidak-ada").isEmpty());
+        assertEquals("JDL0001",service.get("JDL0001").id());
+        var detail=service.detail("JDL0001");
+        assertEquals(400,detail.sisaPorsi());
+        assertEquals(1,detail.sekolahBelumDialokasikan().size());
+
+        var updated=service.update("JDL0001",250);
+        assertEquals(250,updated.totalPorsiTersedia());
+    }
+
+    @Test
+    void updateRejectsNonDraftAndCancelRejectsAlreadyDispatchedSchedule() {
+        ActorContext.set(petugas());
+        Dapur kitchen=kitchen();
+        JadwalDistribusi schedule=schedule(kitchen);
+        when(schedules.findById("JDL0001")).thenReturn(Optional.of(schedule));
+        when(shipments.existsByJadwal_IdAndStatusIn("JDL0001",List.of(StatusPengiriman.DALAM_PERJALANAN,
+                StatusPengiriman.DITERIMA,StatusPengiriman.DITERIMA_SEBAGIAN,StatusPengiriman.DITOLAK,
+                StatusPengiriman.KEDALUWARSA,StatusPengiriman.GAGAL))).thenReturn(true);
+        schedule.setStatus(StatusJadwal.FINAL);
+        assertThrows(IllegalStateException.class,()->service.update("JDL0001",250));
+        assertThrows(IllegalStateException.class,()->service.cancel("JDL0001","alasan"));
+    }
+
+    @Test
     void finalizeRequiresEveryActiveSchoolAndStillApprovedMenu() {
         ActorContext.set(new Actor("USR0002", "kepala", "Kepala", "KEPALA_SPPG", "DPR0001", null));
         Dapur kitchen = kitchen();

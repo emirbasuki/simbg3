@@ -75,6 +75,18 @@ class DistributionReportServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST, exception.status());
     }
 
+    @Test
+    void kitchenRoleIsForcedToItsOwnKitchenAndCannotRequestAnotherKitchen(){
+        ActorContext.set(new Actor("head","head","Head","KEPALA_SPPG","DPR0001"));
+        ApiException forbidden=assertThrows(ApiException.class,()->service.realisasi(
+                LocalDate.of(2026,10,1),LocalDate.of(2026,10,31),"DPR0002",null));
+        assertEquals(HttpStatus.FORBIDDEN,forbidden.status());
+        when(shipments.findAll()).thenReturn(List.of(shipment("PGR0001",StatusPengiriman.DITERIMA,10,10)));
+        var scoped=service.realisasi(LocalDate.of(2026,10,1),LocalDate.of(2026,10,31),null,null);
+        assertEquals("DPR0001",scoped.dapurId());
+        assertEquals(1,scoped.totalPengiriman());
+    }
+
     private JadwalDistribusi schedule(StatusJadwal status) {
         Dapur kitchen = new Dapur(); kitchen.setId("DPR0001"); kitchen.setNamaDapur("Dapur A");
         JadwalDistribusi schedule = new JadwalDistribusi(); schedule.setId("JDL0001");

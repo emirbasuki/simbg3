@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import id.ac.ui.cs.apap.simbg3.dto.UpdateSekolahPayload;
+import id.ac.ui.cs.apap.simbg3.dto.SekolahView;
 import id.ac.ui.cs.apap.simbg3.model.*;
 import id.ac.ui.cs.apap.simbg3.repository.*;
 import id.ac.ui.cs.apap.simbg3.security.Actor;
@@ -50,6 +51,11 @@ class SekolahServiceTest {
         assertEquals(10, detail.penerimaAktifTersedia());
         assertTrue(detail.rekapPenerimaTersedia());
         assertFalse(detail.peringatanKebutuhanNegatif());
+        var overNeed = service.findById("SKL0001", Map.of("jumlah", 120), true);
+        assertEquals(-20, overNeed.selisihKebutuhan());
+        assertTrue(overNeed.peringatanKebutuhanNegatif());
+        var invalidSummary=service.findById("SKL0001", Map.of("jumlah","unknown"), true);
+        assertEquals(0,invalidSummary.penerimaAktifMbg2());
     }
 
     @Test
@@ -129,6 +135,38 @@ class SekolahServiceTest {
         assertEquals(StatusSekolah.NONAKTIF, updated.status());
         assertEquals("DPR0001", updated.dapur().id());
         assertEquals("Sekolah", updated.namaSekolah());
+    }
+
+    @Test
+    void operatorScopeUsesSchoolIdOrOperatorIdAndUpsertCreatesReplica() {
+        Sekolah assigned=school("SKL0001",null);assigned.setOperatorSekolahId("USR0001");
+        when(schools.findAll()).thenReturn(List.of(assigned,school("SKL0002",null)));
+        ActorContext.set(new Actor("USR0001","operator","Operator","OPERATOR_SEKOLAH",null,null));
+        assertEquals(List.of("SKL0001"),service.findAll().stream().map(SekolahView::id).toList());
+
+        when(schools.findById("SKL0003")).thenReturn(Optional.empty());
+        when(schools.save(any(Sekolah.class))).thenAnswer(call->call.getArgument(0));
+        var created=service.upsertFromMbg2("SKL0003","12345678","Sekolah Baru","SD","Alamat","AKTIF","USR0002",null);
+        assertEquals("SKL0003",created.id());
+        assertEquals(StatusSekolah.AKTIF,created.status());
+    }
+
+    @Test
+    void simpleDetailAndMissingReferencesUseExpectedResults(){
+        ActorContext.set(new Actor("admin","admin","Admin","ADMIN",null));
+        Sekolah school=school("SKL0001",null);
+        when(schools.findById("SKL0001")).thenReturn(Optional.of(school));
+        when(schools.findById("SKL4040")).thenReturn(Optional.empty());
+        when(shipments.findBySekolah_IdOrderByJadwal_TanggalDistribusiDesc("SKL0001")).thenReturn(List.of());
+        assertEquals("SKL0001",service.findById("SKL0001").id());
+        assertEquals(HttpStatus.NOT_FOUND,assertThrows(ApiException.class,()->service.requireSchool("SKL4040")).status());
+        assertEquals(HttpStatus.NOT_FOUND,assertThrows(ApiException.class,()->service.updateAssignment(
+                new UpdateSekolahPayload("SKL0001","DPR4040",100,"PIC","0812"))).status());
+
+        Dapur inactive=kitchen("DPR0002");inactive.setStatus("NONAKTIF");
+        when(kitchens.findById("DPR0002")).thenReturn(Optional.of(inactive));
+        assertEquals(HttpStatus.CONFLICT,assertThrows(ApiException.class,()->service.updateAssignment(
+                new UpdateSekolahPayload("SKL0001","DPR0002",100,"PIC","0812"))).status());
     }
 
     private Dapur kitchen(String id) { Dapur d=new Dapur(); d.setId(id); d.setNamaDapur(id); d.setStatus("AKTIF"); d.setKapasitasProduksiHarian(500); return d; }

@@ -21,6 +21,7 @@ cache:
 verify:
   stage: verify
   image: gradle:9.8.2-jdk25
+  coverage: '/JaCoCo line coverage: ([0-9.]+)%/'
   services:
     - name: postgres:16
       alias: postgres
@@ -34,7 +35,7 @@ verify:
     JWT_SECRET: 35AVpfEpfEQfsFCW9wMh6i1m83IRc915
     API_KEY: QJCIURuGrt3o2Jt1QTMG4avdqmMLpgbdBKNsix+4gY4=
   script:
-    - gradle --no-daemon clean test jacocoTestCoverageVerification
+    - gradle --no-daemon clean coverage
   artifacts:
     when: always
     reports:

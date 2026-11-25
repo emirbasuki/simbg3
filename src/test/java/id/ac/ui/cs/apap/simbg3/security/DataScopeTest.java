@@ -13,4 +13,22 @@ class DataScopeTest {
   Pengiriman p=new Pengiriman();p.setSekolah(school);p.setDapurId("DPR2");assertTrue(DataScope.canAccessShipment(operator,p));
   assertFalse(DataScope.canAccessShipment(head,p));
  }
+
+ @Test void supportsOperatorIdFallbackAndShipmentKitchenFallback(){
+  Sekolah school=new Sekolah();school.setId("SKL1");school.setOperatorSekolahId("USR1");
+  Actor operatorWithoutSchoolClaim=new Actor("USR1","operator","Operator","OPERATOR_SEKOLAH",null,null);
+  assertTrue(DataScope.canAccessSchool(operatorWithoutSchoolClaim,school));
+  assertFalse(DataScope.canAccessSchool(new Actor("USR2","operator","Operator","OPERATOR_SEKOLAH",null,null),school));
+  Dapur kitchen=new Dapur();kitchen.setId("DPR1");
+  JadwalDistribusi schedule=new JadwalDistribusi();schedule.setDapur(kitchen);
+  Pengiriman shipment=new Pengiriman();shipment.setSekolah(school);shipment.setJadwal(schedule);
+  shipment.setDapurId(null);
+  assertTrue(DataScope.canAccessShipment(new Actor("p","p","P","PETUGAS_SPPG","DPR1"),shipment));
+  assertFalse(DataScope.canAccessKitchen(new Actor("p","p","P","PETUGAS_SPPG","DPR2"),"DPR1"));
+  assertTrue(DataScope.canAccessSchool(new Actor("c","c","C","KOORDINATOR_BGN",null),school));
+  school.setDapur(kitchen);
+  assertTrue(DataScope.canAccessSchool(new Actor("p","p","P","PETUGAS_SPPG","DPR1"),school));
+  Pengiriman operatorShipment=new Pengiriman();operatorShipment.setSekolah(school);
+  assertTrue(DataScope.canAccessShipment(operatorWithoutSchoolClaim,operatorShipment));
+ }
 }

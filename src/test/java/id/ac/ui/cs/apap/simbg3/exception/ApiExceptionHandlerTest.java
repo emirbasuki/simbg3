@@ -10,6 +10,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import java.util.NoSuchElementException;
+import org.springframework.validation.MapBindingResult;
 
 class ApiExceptionHandlerTest {
     ApiExceptionHandler handler=new ApiExceptionHandler();
@@ -28,5 +29,17 @@ class ApiExceptionHandlerTest {
         assertEquals(400,handler.malformedRequest(new ConstraintViolationException(java.util.Set.of())).getStatusCode().value());
         assertEquals(405,handler.methodNotAllowed(new HttpRequestMethodNotSupportedException("PATCH")).getStatusCode().value());
         assertEquals(500,handler.unexpected(new RuntimeException("boom")).getStatusCode().value());
+    }
+
+    @Test void reportsFieldValidationMessageAndUsesFallbackWhenThereAreNoFieldErrors() {
+        var target=new java.util.HashMap<String,Object>();
+        var binding=new MapBindingResult(target,"payload");
+        binding.rejectValue("nama","NotBlank","must not be blank");
+        var invalid=new org.springframework.web.bind.MethodArgumentNotValidException(null,binding);
+        assertEquals("nama must not be blank",handler.validation(invalid).getBody().message());
+
+        var empty=new org.springframework.web.bind.MethodArgumentNotValidException(null,
+                new MapBindingResult(new java.util.HashMap<String,Object>(),"payload"));
+        assertEquals("Data tidak valid",handler.validation(empty).getBody().message());
     }
 }

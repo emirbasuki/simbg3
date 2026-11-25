@@ -60,13 +60,41 @@ jacocoTestReport {
 
 jacocoTestCoverageVerification {
     classDirectories.setFrom(mbg3ActiveCode)
+    mustRunAfter tasks.named('test')
     violationRules {
         rule {
             element = 'BUNDLE'
             limit {
                 counter = 'LINE'
                 value = 'COVEREDRATIO'
-                minimum = 0.81
+                minimum = 0.95
+            }
+        }
+    }
+}
+
+tasks.register('coverage') {
+    group = 'verification'
+    description = 'Runs the complete unit test suite and verifies MBG3 JaCoCo line coverage.'
+    dependsOn tasks.named('test'), tasks.named('jacocoTestCoverageVerification'), tasks.named('jacocoTestReport')
+    doLast {
+        def reportFile = layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.xml').get().asFile
+        def factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        factory.setFeature('http://apache.org/xml/features/nonvalidating/load-external-dtd', false)
+        factory.setFeature('http://xml.org/sax/features/external-general-entities', false)
+        factory.setFeature('http://xml.org/sax/features/external-parameter-entities', false)
+        factory.setXIncludeAware(false)
+        factory.setExpandEntityReferences(false)
+        def document = factory.newDocumentBuilder().parse(reportFile)
+        def counters = document.getElementsByTagName('counter')
+        for (int index = 0; index < counters.length; index++) {
+            def counter = counters.item(index)
+            if (counter.getParentNode().getNodeName() == 'report'
+                    && counter.getAttributes().getNamedItem('type').getNodeValue() == 'LINE') {
+                int covered = counter.getAttributes().getNamedItem('covered').getNodeValue().toInteger()
+                int missed = counter.getAttributes().getNamedItem('missed').getNodeValue().toInteger()
+                println "JaCoCo line coverage: ${String.format(java.util.Locale.ROOT, '%.2f', covered * 100.0 / (covered + missed))}%"
+                break
             }
         }
     }
