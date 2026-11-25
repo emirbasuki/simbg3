@@ -43,6 +43,30 @@ class DistributionReportServiceTest {
     }
 
     @Test
+    void rejectedShipmentHasZeroReceivedAndIncludesDeliveryDetails() {
+        ActorContext.set(new Actor("admin", "admin", "Admin", "ADMIN", null));
+        when(schedules.findById("JDL0001")).thenReturn(Optional.of(schedule(StatusJadwal.SELESAI)));
+        Pengiriman rejected = shipment("PGR0003", StatusPengiriman.DITOLAK, 50, 8);
+        rejected.setWaktuBerangkat(java.time.OffsetDateTime.parse("2026-10-10T07:00:00+07:00"));
+        rejected.setWaktuDiterima(java.time.OffsetDateTime.parse("2026-10-10T08:00:00+07:00"));
+        rejected.setNamaPenerimaSekolah("Ibu Sari");
+        when(shipments.findByJadwal_IdOrderByCreatedAtAsc("JDL0001")).thenReturn(List.of(rejected));
+        when(shipments.findAll()).thenReturn(List.of(rejected));
+
+        var result = service.beritaAcara("JDL0001");
+
+        var item = result.items().getFirst();
+        assertEquals(0, item.jumlahPorsiDiterima());
+        assertEquals(50, item.porsiTerbuang());
+        assertEquals("Ibu Sari", item.namaPenerimaSekolah());
+        assertEquals(rejected.getWaktuBerangkat(), item.waktuBerangkat());
+        assertEquals(rejected.getWaktuDiterima(), item.waktuDiterima());
+        var report = service.realisasi(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), null, null);
+        assertEquals(0, report.porsiDiterima());
+        assertEquals(50, report.porsiTerbuang());
+    }
+
+    @Test
     void beritaAcaraRejectsDraft() {
         ActorContext.set(new Actor("admin", "admin", "Admin", "ADMIN", null));
         when(schedules.findById("JDL0001")).thenReturn(Optional.of(schedule(StatusJadwal.DRAF)));

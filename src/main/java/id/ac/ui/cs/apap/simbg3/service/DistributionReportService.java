@@ -96,13 +96,16 @@ public class DistributionReportService {
     }
 
     private DistributionItemView distributionItem(Pengiriman row) {
-        int received = row.getStatus() == StatusPengiriman.GAGAL || row.getStatus() == StatusPengiriman.KEDALUWARSA
+        int received = row.getStatus() == StatusPengiriman.DITOLAK || row.getStatus() == StatusPengiriman.GAGAL || row.getStatus() == StatusPengiriman.KEDALUWARSA
                 ? 0 : received(row);
         return new DistributionItemView(row.getId(), row.getSekolah().getId(), row.getSekolah().getNamaSekolah(), row.getStatus(),
-                row.getJumlahPorsiDikirim(), received, Math.max(0, value(row.getJumlahPorsiDikirim()) - received), row.getWaktuDiterima());
+                row.getJumlahPorsiDikirim(), received, Math.max(0, value(row.getJumlahPorsiDikirim()) - received),
+                row.getWaktuBerangkat(), row.getWaktuDiterima(), row.getNamaPenerimaSekolah());
     }
 
     private int received(Pengiriman row) {
+        if (row.getStatus() == StatusPengiriman.DITOLAK || row.getStatus() == StatusPengiriman.GAGAL
+                || row.getStatus() == StatusPengiriman.KEDALUWARSA) return 0;
         return row.getJumlahPorsiDiterima() == null ? 0 : row.getJumlahPorsiDiterima();
     }
 

@@ -5,4 +5,5 @@ import java.time.OffsetDateTime;
 
 public record DistributionItemView(String pengirimanId, String sekolahId, String namaSekolah,
         StatusPengiriman status, Integer jumlahPorsiDikirim, Integer jumlahPorsiDiterima,
-        Integer porsiTerbuang, OffsetDateTime waktuDiterima) { }
+        Integer porsiTerbuang, OffsetDateTime waktuBerangkat, OffsetDateTime waktuDiterima,
+        String namaPenerimaSekolah) { }

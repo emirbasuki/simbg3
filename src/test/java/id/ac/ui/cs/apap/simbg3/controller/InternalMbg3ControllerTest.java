@@ -57,6 +57,12 @@ class InternalMbg3ControllerTest {
         Pengiriman shipment=shipment("PGR0001",StatusPengiriman.DITERIMA);
         when(shipments.findById("PGR0001")).thenReturn(Optional.of(shipment));
         assertEquals("PGR0001",controller.shipment("PGR0001").data().id());
+        Pengiriman rejected=shipment("PGR0002",StatusPengiriman.DITOLAK);
+        rejected.setJumlahPorsiDiterima(5);
+        when(shipments.findById("PGR0002")).thenReturn(Optional.of(rejected));
+        var rejectedView=controller.shipment("PGR0002").data();
+        assertEquals(0,rejectedView.jumlahPorsiDiterima());
+        assertEquals(20,rejectedView.porsiTerbuang());
         when(shipments.findById("missing")).thenReturn(Optional.empty());
         assertEquals(HttpStatus.NOT_FOUND,assertThrows(ApiException.class,()->controller.shipment("missing")).status());
     }

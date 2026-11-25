@@ -20,7 +20,7 @@ public record InternalPengirimanView(String id, String jadwalId, String sekolahI
         if(status==StatusPengiriman.GAGAL||status==StatusPengiriman.KEDALUWARSA||status==StatusPengiriman.DITOLAK)received=0;
         return new InternalPengirimanView(p.getId(), p.getJadwal().getId(), p.getSekolah().getId(),
                 kitchenId, kitchenName, p.getJadwal().getTanggalDistribusi(), status, arrived,
-                p.getJumlahPorsiDikirim(), p.getJumlahPorsiDiterima(), p.getWaktuDiterima(), p.getMenuSiklusId(),
+                p.getJumlahPorsiDikirim(), received, p.getWaktuDiterima(), p.getMenuSiklusId(),
                 Math.max(0, sent-received));
     }
 }
