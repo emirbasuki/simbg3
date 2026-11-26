@@ -106,6 +106,24 @@ Buka `http://localhost:5173`. Vite meneruskan request `/api` ke `http://localhos
 
 Untuk menghentikan database: `docker compose down`. Data PostgreSQL tersimpan pada volume `simbg-postgres-data`; gunakan `docker compose down -v` hanya jika memang ingin menghapus data lokal.
 
+## CI/CD GitLab dan deployment
+
+Pipeline pada repo ini membangun satu image backend dari `Dockerfile` di root dengan Buildah, mengirimnya ke Docker Hub, lalu pada branch `main` mengganti container `simbg3` di VM melalui SSH. Pipeline praktikum yang membangun `backend/author-app`, `backend/library-app`, dan `frontend` adalah contoh untuk repo praktikum; direktori tersebut memang tidak ada di repo SIMBG3 ini.
+
+Atur variabel berikut pada **Settings → CI/CD → Variables** GitLab:
+
+| Variabel | Kegunaan |
+| --- | --- |
+| `DOCKERHUB_USERNAME`, `DOCKERHUB_PASSWORD` | Login dan push image `simbg3` ke Docker Hub |
+| `SSH_PRIVATE_KEY` (tipe **File**), `SSH_USER`, `SSH_HOST`, `SSH_PORT` | Akses SSH ke VM |
+| `DOCKER_NETWORK` | Network Docker pada VM yang menghubungkan backend ke PostgreSQL, MBG1, dan MBG2 |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Koneksi DB dari container; `DB_URL` harus memakai hostname/port yang dapat dijangkau di network VM, bukan `localhost` dari laptop atau `localhost:15432` |
+| `JWT_SECRET`, `API_KEY` | Secret bersama yang sama dengan service terkait |
+| `MBG1_BASE_URL`, `MBG2_BASE_URL` | URL service yang dapat dijangkau dari container di VM |
+| `ALLOWED_ORIGINS` | Origin frontend yang mengakses backend, misalnya `http://<host-frontend>` |
+
+Deploy dijalankan hanya dari branch `main`. Pastikan VM mengizinkan koneksi masuk ke port `8083`, network dan database sudah tersedia, serta konfigurasi CORS memakai origin frontend yang benar. Jangan simpan secret production ke `.env` yang di-commit.
+
 ## Test dan coverage
 
 Jalankan suite yang sama dengan job `verify` GitLab dari terminal VS Code, pada folder backend:

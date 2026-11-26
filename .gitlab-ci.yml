@@ -6,103 +6,69 @@ variables:
   STORAGE_DRIVER: vfs
   BUILDAH_FORMAT: docker
   BUILDAH_ISOLATION: chroot
-  AUTHOR_IMAGE: "docker.io/$DOCKERHUB_USERNAME/$AUTHOR_CONTAINER_NAME:$CI_COMMIT_SHORT_SHA"
-  LIBRARY_IMAGE: "docker.io/$DOCKERHUB_USERNAME/$LIBRARY_CONTAINER_NAME:$CI_COMMIT_SHORT_SHA"
-  FRONTEND_IMAGE: "docker.io/$DOCKERHUB_USERNAME/$FRONTEND_CONTAINER_NAME:$CI_COMMIT_SHORT_SHA"
+  SIMBG3_IMAGE: "docker.io/$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
 
 .buildah-login:
   image: quay.io/buildah/stable
   before_script:
     - printf 'unqualified-search-registries = ["docker.io"]\nshort-name-mode = "disabled"\n' > /etc/containers/registries.conf
+    - test -n "$DOCKERHUB_USERNAME" && test -n "$DOCKERHUB_PASSWORD"
     - printf '%s' "$DOCKERHUB_PASSWORD" | buildah login -u "$DOCKERHUB_USERNAME" --password-stdin docker.io
 
-build-author:
+build-simbg3:
   stage: build
   extends: .buildah-login
   script:
-    - cd backend/author-app
-    - buildah build --platform=linux/amd64 -t "$AUTHOR_IMAGE" .
-    - buildah push "$AUTHOR_IMAGE"
+    - buildah build --platform=linux/amd64 -t "$SIMBG3_IMAGE" .
+    - buildah push "$SIMBG3_IMAGE"
 
-build-library:
-  stage: build
-  extends: .buildah-login
-  script:
-    - cd backend/library-app
-    - buildah build --platform=linux/amd64 -t "$LIBRARY_IMAGE" .
-    - buildah push "$LIBRARY_IMAGE"
-
-build-frontend:
-  stage: build
-  extends: .buildah-login
-  script:
-    - cd frontend
-    - >
-      buildah build --platform=linux/amd64
-      --build-arg "VITE_API_LIBRARY_BASE_URL=$VITE_API_LIBRARY_BASE_URL"
-      --build-arg "VITE_AUTHOR_API_BASE_URL=$VITE_AUTHOR_API_BASE_URL"
-      -t "$FRONTEND_IMAGE" .
-    - buildah push "$FRONTEND_IMAGE"
-
-deploy:
+deploy-simbg3:
   stage: deploy
   needs:
-    - build-author
-    - build-library
-    - build-frontend
-  only:
-    - main
+    - build-simbg3
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
   image: alpine:3.23.4
   resource_group: production
   before_script:
-    - chmod 400 "$SSH_PRIVATE_KEY"
     - apk add --no-cache openssh-client
+    - test -f "$SSH_PRIVATE_KEY"
+    - chmod 400 "$SSH_PRIVATE_KEY"
   script:
     - |
+      set -eu
+      : "${SSH_USER:?Set SSH_USER in GitLab CI/CD variables}"
+      : "${SSH_HOST:?Set SSH_HOST in GitLab CI/CD variables}"
+      : "${SSH_PORT:?Set SSH_PORT in GitLab CI/CD variables}"
+      : "${DOCKER_NETWORK:?Set DOCKER_NETWORK in GitLab CI/CD variables}"
+      : "${DB_URL:?Set DB_URL to the database address reachable from the VM Docker network}"
+      : "${DB_USERNAME:?Set DB_USERNAME in GitLab CI/CD variables}"
+      : "${DB_PASSWORD:?Set DB_PASSWORD in GitLab CI/CD variables}"
+      : "${JWT_SECRET:?Set the shared JWT_SECRET in GitLab CI/CD variables}"
+      : "${API_KEY:?Set the shared API_KEY in GitLab CI/CD variables}"
+      : "${MBG1_BASE_URL:?Set MBG1_BASE_URL reachable from the VM Docker network}"
+      : "${MBG2_BASE_URL:?Set MBG2_BASE_URL reachable from the VM Docker network}"
+      : "${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS to the deployed frontend origin}"
       escape() { printf '%s' "$1" | sed "s/'/'\\\\''/g"; }
       ssh -T -o StrictHostKeyChecking=no -p "$SSH_PORT" -i "$SSH_PRIVATE_KEY" "$SSH_USER@$SSH_HOST" << EOF
       set -e
-
-      docker network inspect '$DOCKER_NETWORK' > /dev/null
-      printf '%s' '$(escape "$DOCKERHUB_PASSWORD")' | docker login docker.io -u '$DOCKERHUB_USERNAME' --password-stdin
-
-      docker container rm -f '$FRONTEND_CONTAINER_NAME' '$LIBRARY_CONTAINER_NAME' '$AUTHOR_CONTAINER_NAME' || true
-      docker image rm \$(docker image ls --format '{{.Repository}}:{{.Tag}}' \
-        --filter reference='$DOCKERHUB_USERNAME/$AUTHOR_CONTAINER_NAME:*' \
-        --filter reference='$DOCKERHUB_USERNAME/$LIBRARY_CONTAINER_NAME:*' \
-        --filter reference='$DOCKERHUB_USERNAME/$FRONTEND_CONTAINER_NAME:*') || true
-
+      docker network inspect '$(escape "$DOCKER_NETWORK")' > /dev/null
+      printf '%s' '$(escape "$DOCKERHUB_PASSWORD")' | docker login docker.io -u '$(escape "$DOCKERHUB_USERNAME")' --password-stdin
+      docker container rm -f simbg3 || true
       docker run --detach --pull always \
-        --name '$AUTHOR_CONTAINER_NAME' \
+        --name simbg3 \
         --restart unless-stopped \
-        --network '$DOCKER_NETWORK' \
-        --publish '$AUTHOR_PORT:$AUTHOR_PORT' \
-        --env AUTHOR_SERVER_PORT='$AUTHOR_PORT' \
-        --env DB_URL='$(escape "$AUTHOR_DB_URL")' \
+        --network '$(escape "$DOCKER_NETWORK")' \
+        --publish 8083:8083 \
+        --env SERVER_PORT=8083 \
+        --env DB_URL='$(escape "$DB_URL")' \
         --env DB_USERNAME='$(escape "$DB_USERNAME")' \
         --env DB_PASSWORD='$(escape "$DB_PASSWORD")' \
-        --env ALLOWED_ORIGINS='$(escape "$ALLOWED_ORIGINS")' \
+        --env JWT_SECRET='$(escape "$JWT_SECRET")' \
+        --env API_KEY='$(escape "$API_KEY")' \
+        --env MBG1_BASE_URL='$(escape "$MBG1_BASE_URL")' \
+        --env MBG2_BASE_URL='$(escape "$MBG2_BASE_URL")' \
+        --env CORS_ALLOWED_ORIGIN_PATTERNS='$(escape "$ALLOWED_ORIGINS")' \
         --env SPRING_JPA_HIBERNATE_DDL_AUTO=update \
-        '$AUTHOR_IMAGE'
-
-      docker run --detach --pull always \
-        --name '$LIBRARY_CONTAINER_NAME' \
-        --restart unless-stopped \
-        --network '$DOCKER_NETWORK' \
-        --publish '$LIBRARY_PORT:$LIBRARY_PORT' \
-        --env SERVER_PORT='$LIBRARY_PORT' \
-        --env DB_URL='$(escape "$LIBRARY_DB_URL")' \
-        --env DB_USERNAME='$(escape "$DB_USERNAME")' \
-        --env DB_PASSWORD='$(escape "$DB_PASSWORD")' \
-        --env ALLOWED_ORIGINS='$(escape "$ALLOWED_ORIGINS")' \
-        --env AUTHOR_SERVICE_URL='http://$AUTHOR_CONTAINER_NAME:$AUTHOR_PORT' \
-        --env SPRING_JPA_HIBERNATE_DDL_AUTO=update \
-        '$LIBRARY_IMAGE'
-
-      docker run --detach --pull always \
-        --name '$FRONTEND_CONTAINER_NAME' \
-        --restart unless-stopped \
-        --publish '$FRONTEND_PORT:80' \
-        --network '$DOCKER_NETWORK' \
-        '$FRONTEND_IMAGE'
+        '$(escape "$SIMBG3_IMAGE")'
       EOF
