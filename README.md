@@ -117,9 +117,9 @@ Atur variabel berikut pada **Settings → CI/CD → Variables** GitLab:
 | `DOCKERHUB_USERNAME`, `DOCKERHUB_PASSWORD` | Login dan push image `simbg3` ke Docker Hub |
 | `SSH_PRIVATE_KEY` (tipe **File**), `SSH_USER`, `SSH_HOST`, `SSH_PORT` | Akses SSH ke VM |
 | `DOCKER_NETWORK` | Network Docker pada VM yang menghubungkan backend ke PostgreSQL, MBG1, dan MBG2 |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Koneksi DB dari container; `DB_URL` harus memakai hostname/port yang dapat dijangkau di network VM, bukan `localhost` dari laptop atau `localhost:15432` |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Koneksi DB dari container. Default URL CI adalah `jdbc:postgresql://praktikum-apap-db:5432/simbg3_db`, mengikuti nama PostgreSQL dan network di P07. Buat database `simbg3_db` di PostgreSQL VM terlebih dahulu; jika hostname VM berbeda, set CI variable `DB_URL`. Jangan gunakan `localhost` laptop atau `localhost:15432`. |
 | `JWT_SECRET`, `API_KEY` | Secret bersama yang sama dengan service terkait |
-| `MBG1_BASE_URL`, `MBG2_BASE_URL` | URL service yang dapat dijangkau dari container di VM |
+| `MBG1_BASE_URL`, `MBG2_BASE_URL` | Opsional; default CI memakai `http://<SSH_HOST>:8081` dan `http://<SSH_HOST>:8082`. Isi dengan hostname container internal jika service memakai DNS pada Docker network |
 | `ALLOWED_ORIGINS` | Origin frontend yang mengakses backend, misalnya `http://<host-frontend>` |
 
 Deploy dijalankan hanya dari branch `main`. Pastikan VM mengizinkan koneksi masuk ke port `8083`, network dan database sudah tersedia, serta konfigurasi CORS memakai origin frontend yang benar. Jangan simpan secret production ke `.env` yang di-commit.

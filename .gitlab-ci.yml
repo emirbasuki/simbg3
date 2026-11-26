@@ -7,6 +7,7 @@ variables:
   BUILDAH_FORMAT: docker
   BUILDAH_ISOLATION: chroot
   SIMBG3_IMAGE: "docker.io/$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
+  DB_URL: "jdbc:postgresql://praktikum-apap-db:5432/simbg3_db"
 
 .buildah-login:
   image: quay.io/buildah/stable
@@ -46,9 +47,9 @@ deploy-simbg3:
       : "${DB_PASSWORD:?Set DB_PASSWORD in GitLab CI/CD variables}"
       : "${JWT_SECRET:?Set the shared JWT_SECRET in GitLab CI/CD variables}"
       : "${API_KEY:?Set the shared API_KEY in GitLab CI/CD variables}"
-      : "${MBG1_BASE_URL:?Set MBG1_BASE_URL reachable from the VM Docker network}"
-      : "${MBG2_BASE_URL:?Set MBG2_BASE_URL reachable from the VM Docker network}"
       : "${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS to the deployed frontend origin}"
+      MBG1_BASE_URL="${MBG1_BASE_URL:-http://${SSH_HOST}:8081}"
+      MBG2_BASE_URL="${MBG2_BASE_URL:-http://${SSH_HOST}:8082}"
       escape() { printf '%s' "$1" | sed "s/'/'\\\\''/g"; }
       ssh -T -o StrictHostKeyChecking=no -p "$SSH_PORT" -i "$SSH_PRIVATE_KEY" "$SSH_USER@$SSH_HOST" << EOF
       set -e
