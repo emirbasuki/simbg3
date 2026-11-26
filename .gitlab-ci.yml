@@ -1,97 +1,108 @@
 stages:
-  - verify
-  - package
-  - image
+  - build
   - deploy
 
 variables:
-  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
-  DOCKER_TLS_CERTDIR: "/certs"
-  DOCKER_HOST: "tcp://docker:2376"
-  DOCKER_TLS_VERIFY: "1"
-  DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
+  STORAGE_DRIVER: vfs
+  BUILDAH_FORMAT: docker
+  BUILDAH_ISOLATION: chroot
+  AUTHOR_IMAGE: "docker.io/$DOCKERHUB_USERNAME/$AUTHOR_CONTAINER_NAME:$CI_COMMIT_SHORT_SHA"
+  LIBRARY_IMAGE: "docker.io/$DOCKERHUB_USERNAME/$LIBRARY_CONTAINER_NAME:$CI_COMMIT_SHORT_SHA"
+  FRONTEND_IMAGE: "docker.io/$DOCKERHUB_USERNAME/$FRONTEND_CONTAINER_NAME:$CI_COMMIT_SHORT_SHA"
 
-cache:
-  key: "$CI_COMMIT_REF_SLUG"
-  paths:
-    - .gradle/caches/
-    - .gradle/wrapper/
+.buildah-login:
+  image: quay.io/buildah/stable
+  before_script:
+    - printf 'unqualified-search-registries = ["docker.io"]\nshort-name-mode = "disabled"\n' > /etc/containers/registries.conf
+    - printf '%s' "$DOCKERHUB_PASSWORD" | buildah login -u "$DOCKERHUB_USERNAME" --password-stdin docker.io
 
-verify:
-  stage: verify
-  image: gradle:9.8.2-jdk25
-  coverage: '/JaCoCo line coverage: ([0-9.]+)%/'
-  services:
-    - name: postgres:16
-      alias: postgres
-  variables:
-    DB_URL: "jdbc:postgresql://postgres:5432/simbg3_test"
-    DB_USERNAME: simbg
-    DB_PASSWORD: simbg
-    POSTGRES_DB: simbg3_test
-    POSTGRES_USER: simbg
-    POSTGRES_PASSWORD: simbg
-    JWT_SECRET: 35AVpfEpfEQfsFCW9wMh6i1m83IRc915
-    API_KEY: QJCIURuGrt3o2Jt1QTMG4avdqmMLpgbdBKNsix+4gY4=
+build-author:
+  stage: build
+  extends: .buildah-login
   script:
-    - gradle --no-daemon clean coverage
-  artifacts:
-    when: always
-    reports:
-      junit: build/test-results/test/*.xml
-    paths:
-      - build/reports/jacoco/test/html/
+    - cd backend/author-app
+    - buildah build --platform=linux/amd64 -t "$AUTHOR_IMAGE" .
+    - buildah push "$AUTHOR_IMAGE"
 
-package:
-  stage: package
-  image: gradle:9.8.2-jdk25
+build-library:
+  stage: build
+  extends: .buildah-login
   script:
-    - gradle --no-daemon bootJar
-  artifacts:
-    paths:
-      - build/libs/*.jar
-    expire_in: 1 week
+    - cd backend/library-app
+    - buildah build --platform=linux/amd64 -t "$LIBRARY_IMAGE" .
+    - buildah push "$LIBRARY_IMAGE"
 
-container:
-  stage: image
-  image: docker:27
-  services:
-    - name: docker:27-dind
-      alias: docker
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+build-frontend:
+  stage: build
+  extends: .buildah-login
   script:
-    - |
-      DOCKERHUB_USERNAME="$(printf '%s' "${DOCKERHUB_USERNAME:-}" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
-      DOCKERHUB_TOKEN="$(printf '%s' "${DOCKERHUB_TOKEN:-}" | tr -d '\r\n')"
-      if [ -z "$DOCKERHUB_USERNAME" ]; then
-        echo "DOCKERHUB_USERNAME kosong atau hanya berisi whitespace; periksa CI/CD variable." >&2
-        exit 1
-      fi
-      if [ -z "$DOCKERHUB_TOKEN" ]; then
-        echo "DOCKERHUB_TOKEN belum diisi; periksa CI/CD variable." >&2
-        exit 1
-      fi
-      printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
-      docker build -t "$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA" .
-      docker push "$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
+    - cd frontend
+    - >
+      buildah build --platform=linux/amd64
+      --build-arg "VITE_API_LIBRARY_BASE_URL=$VITE_API_LIBRARY_BASE_URL"
+      --build-arg "VITE_AUTHOR_API_BASE_URL=$VITE_AUTHOR_API_BASE_URL"
+      -t "$FRONTEND_IMAGE" .
+    - buildah push "$FRONTEND_IMAGE"
 
 deploy:
   stage: deploy
-  image: alpine:3.22
-  needs: [container]
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $DEPLOY_HOST'
+  needs:
+    - build-author
+    - build-library
+    - build-frontend
+  only:
+    - main
+  image: alpine:3.23.4
+  resource_group: production
   before_script:
+    - chmod 400 "$SSH_PRIVATE_KEY"
     - apk add --no-cache openssh-client
-    - test -n "$DEPLOY_HOST" && test -n "$DEPLOY_USER" && test -n "$DEPLOY_SSH_KEY"
-    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
-    - chmod 600 ~/.ssh/id_ed25519
-    - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
   script:
-    - test -n "$DEPLOY_DOCKER_NETWORK" && test -n "$DEPLOY_ENV_FILE"
-    - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" "docker pull $DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
-    - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" "docker rm -f simbg3 || true"
-    - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" "docker run -d --name simbg3 --restart unless-stopped --network $DEPLOY_DOCKER_NETWORK --env-file $DEPLOY_ENV_FILE -p 8083:8083 $DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
+    - |
+      escape() { printf '%s' "$1" | sed "s/'/'\\\\''/g"; }
+      ssh -T -o StrictHostKeyChecking=no -p "$SSH_PORT" -i "$SSH_PRIVATE_KEY" "$SSH_USER@$SSH_HOST" << EOF
+      set -e
+
+      docker network inspect '$DOCKER_NETWORK' > /dev/null
+      printf '%s' '$(escape "$DOCKERHUB_PASSWORD")' | docker login docker.io -u '$DOCKERHUB_USERNAME' --password-stdin
+
+      docker container rm -f '$FRONTEND_CONTAINER_NAME' '$LIBRARY_CONTAINER_NAME' '$AUTHOR_CONTAINER_NAME' || true
+      docker image rm \$(docker image ls --format '{{.Repository}}:{{.Tag}}' \
+        --filter reference='$DOCKERHUB_USERNAME/$AUTHOR_CONTAINER_NAME:*' \
+        --filter reference='$DOCKERHUB_USERNAME/$LIBRARY_CONTAINER_NAME:*' \
+        --filter reference='$DOCKERHUB_USERNAME/$FRONTEND_CONTAINER_NAME:*') || true
+
+      docker run --detach --pull always \
+        --name '$AUTHOR_CONTAINER_NAME' \
+        --restart unless-stopped \
+        --network '$DOCKER_NETWORK' \
+        --publish '$AUTHOR_PORT:$AUTHOR_PORT' \
+        --env AUTHOR_SERVER_PORT='$AUTHOR_PORT' \
+        --env DB_URL='$(escape "$AUTHOR_DB_URL")' \
+        --env DB_USERNAME='$(escape "$DB_USERNAME")' \
+        --env DB_PASSWORD='$(escape "$DB_PASSWORD")' \
+        --env ALLOWED_ORIGINS='$(escape "$ALLOWED_ORIGINS")' \
+        --env SPRING_JPA_HIBERNATE_DDL_AUTO=update \
+        '$AUTHOR_IMAGE'
+
+      docker run --detach --pull always \
+        --name '$LIBRARY_CONTAINER_NAME' \
+        --restart unless-stopped \
+        --network '$DOCKER_NETWORK' \
+        --publish '$LIBRARY_PORT:$LIBRARY_PORT' \
+        --env SERVER_PORT='$LIBRARY_PORT' \
+        --env DB_URL='$(escape "$LIBRARY_DB_URL")' \
+        --env DB_USERNAME='$(escape "$DB_USERNAME")' \
+        --env DB_PASSWORD='$(escape "$DB_PASSWORD")' \
+        --env ALLOWED_ORIGINS='$(escape "$ALLOWED_ORIGINS")' \
+        --env AUTHOR_SERVICE_URL='http://$AUTHOR_CONTAINER_NAME:$AUTHOR_PORT' \
+        --env SPRING_JPA_HIBERNATE_DDL_AUTO=update \
+        '$LIBRARY_IMAGE'
+
+      docker run --detach --pull always \
+        --name '$FRONTEND_CONTAINER_NAME' \
+        --restart unless-stopped \
+        --publish '$FRONTEND_PORT:80' \
+        --network '$DOCKER_NETWORK' \
+        '$FRONTEND_IMAGE'
+      EOF
