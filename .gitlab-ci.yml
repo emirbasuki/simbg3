@@ -62,10 +62,20 @@ container:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   script:
-    - test -n "$DOCKERHUB_USERNAME" && test -n "$DOCKERHUB_TOKEN"
-    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-    - docker build -t "$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA" .
-    - docker push "$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
+    - |
+      DOCKERHUB_USERNAME="$(printf '%s' "${DOCKERHUB_USERNAME:-}" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+      DOCKERHUB_TOKEN="$(printf '%s' "${DOCKERHUB_TOKEN:-}" | tr -d '\r\n')"
+      if [ -z "$DOCKERHUB_USERNAME" ]; then
+        echo "DOCKERHUB_USERNAME kosong atau hanya berisi whitespace; periksa CI/CD variable." >&2
+        exit 1
+      fi
+      if [ -z "$DOCKERHUB_TOKEN" ]; then
+        echo "DOCKERHUB_TOKEN belum diisi; periksa CI/CD variable." >&2
+        exit 1
+      fi
+      printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+      docker build -t "$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA" .
+      docker push "$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
 
 deploy:
   stage: deploy
