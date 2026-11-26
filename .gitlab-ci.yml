@@ -7,7 +7,7 @@ variables:
   BUILDAH_FORMAT: docker
   BUILDAH_ISOLATION: chroot
   SIMBG3_IMAGE: "docker.io/$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
-  DB_URL: "jdbc:postgresql://praktikum-apap-db:5432/simbg3_db"
+  DB_URL: "jdbc:postgresql://localhost:15432/simbg3_db"
 
 .buildah-login:
   image: quay.io/buildah/stable
