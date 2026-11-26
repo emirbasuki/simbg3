@@ -1,87 +1,74 @@
 stages:
-  - verify
-  - package
-  - image
+  - build
   - deploy
 
 variables:
-  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
-  DOCKER_TLS_CERTDIR: "/certs"
-  DOCKER_HOST: "tcp://docker:2376"
-  DOCKER_TLS_VERIFY: "1"
-  DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
+  STORAGE_DRIVER: vfs
+  BUILDAH_FORMAT: docker
+  BUILDAH_ISOLATION: chroot
+  SIMBG3_IMAGE: "docker.io/$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
 
-cache:
-  key: "$CI_COMMIT_REF_SLUG"
-  paths:
-    - .gradle/caches/
-    - .gradle/wrapper/
+.buildah-login:
+  image: quay.io/buildah/stable
+  before_script:
+    - printf 'unqualified-search-registries = ["docker.io"]\nshort-name-mode = "disabled"\n' > /etc/containers/registries.conf
+    - test -n "$DOCKERHUB_USERNAME" && test -n "$DOCKERHUB_PASSWORD"
+    - printf '%s' "$DOCKERHUB_PASSWORD" | buildah login -u "$DOCKERHUB_USERNAME" --password-stdin docker.io
 
-verify:
-  stage: verify
-  image: gradle:9.8.2-jdk25
-  coverage: '/JaCoCo line coverage: ([0-9.]+)%/'
-  services:
-    - name: postgres:16
-      alias: postgres
-  variables:
-    DB_URL: "jdbc:postgresql://postgres:5432/simbg3_test"
-    DB_USERNAME: simbg
-    DB_PASSWORD: simbg
-    POSTGRES_DB: simbg3_test
-    POSTGRES_USER: simbg
-    POSTGRES_PASSWORD: simbg
-    JWT_SECRET: 35AVpfEpfEQfsFCW9wMh6i1m83IRc915
-    API_KEY: QJCIURuGrt3o2Jt1QTMG4avdqmMLpgbdBKNsix+4gY4=
+build-simbg3:
+  stage: build
+  extends: .buildah-login
   script:
-    - gradle --no-daemon clean coverage
-  artifacts:
-    when: always
-    reports:
-      junit: build/test-results/test/*.xml
-    paths:
-      - build/reports/jacoco/test/html/
+    - buildah build --platform=linux/amd64 -t "$SIMBG3_IMAGE" .
+    - buildah push "$SIMBG3_IMAGE"
 
-package:
-  stage: package
-  image: gradle:9.8.2-jdk25
-  script:
-    - gradle --no-daemon bootJar
-  artifacts:
-    paths:
-      - build/libs/*.jar
-    expire_in: 1 week
-
-container:
-  stage: image
-  image: docker:27
-  services:
-    - name: docker:27-dind
-      alias: docker
+deploy-simbg3:
+  stage: deploy
+  needs:
+    - build-simbg3
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
-  script:
-    - test -n "$DOCKERHUB_USERNAME" && test -n "$DOCKERHUB_TOKEN"
-    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-    - docker build -t "$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA" .
-    - docker push "$DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
-
-deploy:
-  stage: deploy
-  image: alpine:3.22
-  needs: [container]
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $DEPLOY_HOST'
+  image: alpine:3.23.4
+  resource_group: production
   before_script:
     - apk add --no-cache openssh-client
-    - test -n "$DEPLOY_HOST" && test -n "$DEPLOY_USER" && test -n "$DEPLOY_SSH_KEY"
-    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
-    - chmod 600 ~/.ssh/id_ed25519
-    - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+    - test -f "$SSH_PRIVATE_KEY"
+    - chmod 400 "$SSH_PRIVATE_KEY"
   script:
-    - test -n "$DEPLOY_DOCKER_NETWORK" && test -n "$DEPLOY_ENV_FILE"
-    - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" "docker pull $DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
-    - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" "docker rm -f simbg3 || true"
-    - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" "docker run -d --name simbg3 --restart unless-stopped --network $DEPLOY_DOCKER_NETWORK --env-file $DEPLOY_ENV_FILE -p 8083:8083 $DOCKERHUB_USERNAME/simbg3:$CI_COMMIT_SHORT_SHA"
+    - |
+      set -eu
+      : "${SSH_USER:?Set SSH_USER in GitLab CI/CD variables}"
+      : "${SSH_HOST:?Set SSH_HOST in GitLab CI/CD variables}"
+      : "${SSH_PORT:?Set SSH_PORT in GitLab CI/CD variables}"
+      : "${DOCKER_NETWORK:?Set DOCKER_NETWORK in GitLab CI/CD variables}"
+      : "${DB_URL:?Set DB_URL to the database address reachable from the VM Docker network}"
+      : "${DB_USERNAME:?Set DB_USERNAME in GitLab CI/CD variables}"
+      : "${DB_PASSWORD:?Set DB_PASSWORD in GitLab CI/CD variables}"
+      : "${JWT_SECRET:?Set the shared JWT_SECRET in GitLab CI/CD variables}"
+      : "${API_KEY:?Set the shared API_KEY in GitLab CI/CD variables}"
+      : "${MBG1_BASE_URL:?Set MBG1_BASE_URL reachable from the VM Docker network}"
+      : "${MBG2_BASE_URL:?Set MBG2_BASE_URL reachable from the VM Docker network}"
+      : "${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS to the deployed frontend origin}"
+      escape() { printf '%s' "$1" | sed "s/'/'\\\\''/g"; }
+      ssh -T -o StrictHostKeyChecking=no -p "$SSH_PORT" -i "$SSH_PRIVATE_KEY" "$SSH_USER@$SSH_HOST" << EOF
+      set -e
+      docker network inspect '$(escape "$DOCKER_NETWORK")' > /dev/null
+      printf '%s' '$(escape "$DOCKERHUB_PASSWORD")' | docker login docker.io -u '$(escape "$DOCKERHUB_USERNAME")' --password-stdin
+      docker container rm -f simbg3 || true
+      docker run --detach --pull always \
+        --name simbg3 \
+        --restart unless-stopped \
+        --network '$(escape "$DOCKER_NETWORK")' \
+        --publish 8083:8083 \
+        --env SERVER_PORT=8083 \
+        --env DB_URL='$(escape "$DB_URL")' \
+        --env DB_USERNAME='$(escape "$DB_USERNAME")' \
+        --env DB_PASSWORD='$(escape "$DB_PASSWORD")' \
+        --env JWT_SECRET='$(escape "$JWT_SECRET")' \
+        --env API_KEY='$(escape "$API_KEY")' \
+        --env MBG1_BASE_URL='$(escape "$MBG1_BASE_URL")' \
+        --env MBG2_BASE_URL='$(escape "$MBG2_BASE_URL")' \
+        --env CORS_ALLOWED_ORIGIN_PATTERNS='$(escape "$ALLOWED_ORIGINS")' \
+        --env SPRING_JPA_HIBERNATE_DDL_AUTO=update \
+        '$(escape "$SIMBG3_IMAGE")'
+      EOF
