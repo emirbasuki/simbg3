@@ -35,9 +35,18 @@ class JwtValidatorTest {
     }
 
     @Test
-    void kitchenRoleWithoutKitchenIsUnauthorized() {
-        assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ApiException.class,
+    void kitchenRoleWithoutKitchenIsForbidden() {
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,
                 () -> validator.validate(token("PETUGAS_SPPG", null, Instant.now().plusSeconds(60)))).status());
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,
+                () -> validator.validate(token("KEPALA_SPPG", null, Instant.now().plusSeconds(60)))).status());
+    }
+
+    @Test
+    void schoolOperatorWithoutSchoolClaimIsAcceptedAndScopedBySubject() {
+        Actor actor = validator.validate(token("OPERATOR_SEKOLAH", null, Instant.now().plusSeconds(60)));
+        assertEquals("usr-1", actor.id());
+        assertNull(actor.sekolahId());
     }
 
     @Test

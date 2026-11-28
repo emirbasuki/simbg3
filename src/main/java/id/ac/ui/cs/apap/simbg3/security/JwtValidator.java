@@ -51,8 +51,7 @@ public class JwtValidator {
             String dapurId = claims.get("dapurId") instanceof String value ? value : null;
             String sekolahId = claims.get("sekolahId") instanceof String value ? value : null;
             if (("KEPALA_SPPG".equals(role) || "PETUGAS_SPPG".equals(role))
-                    && (dapurId == null || dapurId.isBlank())) throw unauthorized();
-            if ("OPERATOR_SEKOLAH".equals(role) && (sekolahId == null || sekolahId.isBlank())) throw unauthorized();
+                    && (dapurId == null || dapurId.isBlank())) throw DataScope.forbidden();
             return new Actor(id, username, name, role, dapurId, sekolahId);
         } catch (ApiException exception) {
             throw exception;
