@@ -67,11 +67,6 @@ public class PengirimanController {
         return ApiResponse.ok(service.getMutationView(id));
     }
 
-    @DeleteMapping("/{id}/draft")
-    @RequireRoles({"PETUGAS_SPPG"})
-    public ApiResponse<PengirimanView> removeDraftAllocation(@PathVariable String id) {
-        return ApiResponse.ok(alokasiService.removeDraftAllocation(id));
-    }
 
     @GetMapping("/{id}")
     @RequireRoles({"ADMIN", "KOORDINATOR_BGN", "KEPALA_SPPG", "PETUGAS_SPPG", "OPERATOR_SEKOLAH"})
@@ -93,19 +88,5 @@ public class PengirimanController {
         return ApiResponse.ok(service.getMutationView(body.id()));
     }
 
-    @PostMapping("/{id}/berangkat")
-    @RequireRoles({"PETUGAS_SPPG"})
-    public ApiResponse<PengirimanDetailView> dispatch(
-            @PathVariable String id,
-            @Valid @RequestBody KeberangkatanPayload body) {
-        return ApiResponse.ok(service.dispatch(id, body));
-    }
 
-    @PostMapping("/{id}/gagal")
-    @RequireRoles({"PETUGAS_SPPG"})
-    public ApiResponse<PengirimanDetailView> fail(
-            @PathVariable String id,
-            @Valid @RequestBody AlasanPayload body) {
-        return ApiResponse.ok(service.fail(id, body.alasan()));
-    }
 }

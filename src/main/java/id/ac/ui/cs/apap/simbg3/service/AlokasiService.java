@@ -14,7 +14,6 @@ import java.util.*;
 public class AlokasiService {
  private final JadwalDistribusiRepository jadwalRepo;private final SekolahRepository sekolahRepo;private final PengirimanRepository pengirimanRepo;private final RiwayatStatusPengirimanRepository riwayatRepo;private final Mbg1Client mbg1Client;
  public AlokasiService(JadwalDistribusiRepository j,SekolahRepository s,PengirimanRepository p,RiwayatStatusPengirimanRepository r,Mbg1Client m){jadwalRepo=j;sekolahRepo=s;pengirimanRepo=p;riwayatRepo=r;mbg1Client=m;}
- @Transactional(readOnly=true) public List<PengirimanView> bySchedule(String id){JadwalDistribusi j=requireSchedule(id);DataScope.requireSchedule(ActorContext.require(),j);return pengirimanRepo.findByJadwal_IdOrderByCreatedAtAsc(id).stream().filter(p->DataScope.canAccessShipment(ActorContext.require(),p)).map(PengirimanView::from).toList();}
  @Transactional public PengirimanView create(String jadwalId,AlokasiPayload payload){
   JadwalDistribusi j=requireSchedule(jadwalId);DataScope.requireSchedule(ActorContext.require(),j);draft(j);
   Sekolah s=sekolahRepo.findById(payload.sekolahId()).orElseThrow(()->new NoSuchElementException("Sekolah tidak ditemukan"));
@@ -42,7 +41,6 @@ public class AlokasiService {
   String note=reason==null||reason.isBlank()?"Alokasi dibatalkan":reason;
   p.setStatus(StatusPengiriman.DIBATALKAN);p.getJadwal().setTotalPorsiDialokasikan(p.getJadwal().getTotalPorsiDialokasikan()-p.getJumlahPorsiDikirim());record(p,StatusPengiriman.DIJADWALKAN,StatusPengiriman.DIBATALKAN,note);return PengirimanView.from(p);
  }
- @Transactional public PengirimanView removeDraftAllocation(String id){return cancel(id,"Alokasi dilepas dari jadwal Draf");}
  @Transactional public GenerateAlokasiView generate(String id){
   JadwalDistribusi j=requireSchedule(id);DataScope.requireSchedule(ActorContext.require(),j);draft(j);List<Sekolah> active=sekolahRepo.findByDapur_IdAndStatus(j.getDapur().getId(),StatusSekolah.AKTIF).stream().filter(s->s.getKebutuhanPorsiHarian()!=null).toList();
   List<Sekolah> unassigned=active.stream().filter(s->!pengirimanRepo.existsByJadwal_IdAndSekolah_IdAndStatusNot(id,s.getId(),StatusPengiriman.DIBATALKAN)).toList();

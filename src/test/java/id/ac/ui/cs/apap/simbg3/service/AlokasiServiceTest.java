@@ -141,27 +141,6 @@ class AlokasiServiceTest {
         verify(histories).save(any(RiwayatStatusPengiriman.class));
     }
 
-    @Test
-    void listsScheduleAllocationsAndRemovesDraftWithStandardAuditReason(){
-        ActorContext.set(petugas());
-        JadwalDistribusi schedule=schedule(500,100);
-        Pengiriman shipment=new Pengiriman();shipment.setId("PGR0001");shipment.setJadwal(schedule);
-        shipment.setSekolah(school("SKL0001",100));shipment.setStatus(StatusPengiriman.DIJADWALKAN);
-        shipment.setJumlahPorsiDikirim(100);shipment.setKebutuhanPorsi(100);
-        when(schedules.findById("JDL0001")).thenReturn(Optional.of(schedule));
-        when(shipments.findByJadwal_IdOrderByCreatedAtAsc("JDL0001")).thenReturn(List.of(shipment));
-        when(shipments.findById("PGR0001")).thenReturn(Optional.of(shipment));
-        assertEquals("PGR0001",service.bySchedule("JDL0001").getFirst().id());
-
-        service.removeDraftAllocation("PGR0001");
-
-        assertEquals(StatusPengiriman.DIBATALKAN,shipment.getStatus());
-        assertEquals(0,schedule.getTotalPorsiDialokasikan());
-        org.mockito.ArgumentCaptor<RiwayatStatusPengiriman> saved=org.mockito.ArgumentCaptor.forClass(RiwayatStatusPengiriman.class);
-        verify(histories).save(saved.capture());
-        assertEquals("Alokasi dilepas dari jadwal Draf",saved.getValue().getKeterangan());
-    }
-
     private Actor petugas() {
         return new Actor("USR0001", "petugas", "Petugas", "PETUGAS_SPPG", "DPR0001", null);
     }

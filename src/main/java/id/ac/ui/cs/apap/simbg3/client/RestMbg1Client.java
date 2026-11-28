@@ -1,6 +1,6 @@
 package id.ac.ui.cs.apap.simbg3.client;
 
-import id.ac.ui.cs.apap.simbg3.api.BaseResponse;
+import id.ac.ui.cs.apap.simbg3.dto.ApiResponse;
 import id.ac.ui.cs.apap.simbg3.api.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,7 +15,7 @@ import java.util.Map;
 
 @Component
 public class RestMbg1Client implements Mbg1Client {
-    private static final ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>> LIST_TYPE =
+    private static final ParameterizedTypeReference<ApiResponse<List<Map<String, Object>>>> LIST_TYPE =
             new ParameterizedTypeReference<>() { };
     private final RestClient client;
     private final String apiKey;
@@ -30,7 +30,7 @@ public class RestMbg1Client implements Mbg1Client {
     @Override
     public List<Map<String, Object>> getApprovedMenus(String schoolId, LocalDate distributionDate) {
         try {
-            BaseResponse<List<Map<String, Object>>> response = client.get()
+            ApiResponse<List<Map<String, Object>>> response = client.get()
                     .uri(builder -> builder.path("/api/internal/menu-siklus")
                             .queryParam("sekolahId", schoolId)
                             .queryParam("tanggal", distributionDate)

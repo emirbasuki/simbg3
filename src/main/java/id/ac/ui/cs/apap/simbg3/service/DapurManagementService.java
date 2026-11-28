@@ -34,20 +34,6 @@ public class DapurManagementService {
         this.shipments = shipments; this.notifier = notifier;
     }
 
-    @Transactional(readOnly = true)
-    public List<DapurView> all() {
-        var actor = ActorContext.require();
-        return dapurs.findAll().stream().filter(d -> DataScope.canAccessKitchen(actor, d.getId()))
-                .map(DapurView::from).toList();
-    }
-
-    @Transactional(readOnly = true)
-    public DapurView get(String id) {
-        var dapur = require(id);
-        DataScope.requireKitchen(ActorContext.require(), id);
-        return DapurView.from(dapur);
-    }
-
     @Transactional
     public DapurView create(DapurPayload body) {
         ActorContext.requireRole("ADMIN");

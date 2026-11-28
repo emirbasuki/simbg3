@@ -1,7 +1,7 @@
 package id.ac.ui.cs.apap.simbg3.client;
 
 import id.ac.ui.cs.apap.simbg3.api.ApiException;
-import id.ac.ui.cs.apap.simbg3.api.BaseResponse;
+import id.ac.ui.cs.apap.simbg3.dto.ApiResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
@@ -15,9 +15,9 @@ import java.util.Map;
 
 @Component
 public class RestMbg2Client implements Mbg2Client {
-    private static final ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>> LIST_TYPE =
+    private static final ParameterizedTypeReference<ApiResponse<List<Map<String, Object>>>> LIST_TYPE =
             new ParameterizedTypeReference<>() { };
-    private static final ParameterizedTypeReference<BaseResponse<Map<String, Object>>> MAP_TYPE =
+    private static final ParameterizedTypeReference<ApiResponse<Map<String, Object>>> MAP_TYPE =
             new ParameterizedTypeReference<>() { };
     private final RestClient client;
     private final String apiKey;
@@ -32,7 +32,7 @@ public class RestMbg2Client implements Mbg2Client {
     @Override
     public List<Map<String, Object>> getSchools(OffsetDateTime updatedSince) {
         try {
-            BaseResponse<List<Map<String, Object>>> response = client.get()
+            ApiResponse<List<Map<String, Object>>> response = client.get()
                     .uri(builder -> {
                         var uri = builder.path("/api/internal/sekolah");
                         if (updatedSince != null) uri.queryParam("updatedSince", updatedSince);
@@ -49,7 +49,7 @@ public class RestMbg2Client implements Mbg2Client {
     @Override
     public Map<String, Object> getActiveRecipientSummary(String schoolId) {
         try {
-            BaseResponse<Map<String, Object>> response = client.get()
+            ApiResponse<Map<String, Object>> response = client.get()
                     .uri(builder -> builder.path("/api/internal/penerima/rekap")
                             .queryParam("sekolahId", schoolId).build())
                     .header("X-API-KEY", apiKey).retrieve().body(MAP_TYPE);

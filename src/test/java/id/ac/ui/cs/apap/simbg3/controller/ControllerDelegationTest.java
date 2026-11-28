@@ -36,8 +36,6 @@ class ControllerDelegationTest {
     @Test void alokasiAndPengirimanReadEndpointsDelegateAndFilter() {
         AlokasiService allocations=mock(AlokasiService.class); PengirimanService shipments=mock(PengirimanService.class);
         when(allocations.generate("JDL0001")).thenReturn(new GenerateAlokasiView(List.of(),0));
-        AlokasiController allocationController=new AlokasiController(allocations);
-        allocationController.all("JDL0001");assertEquals("Tidak ada sekolah yang perlu dialokasikan",allocationController.generate("JDL0001").message());verify(allocations).bySchedule("JDL0001");verify(allocations).generate("JDL0001");
         PengirimanController controller=new PengirimanController(shipments,allocations);
         when(shipments.all()).thenReturn(List.of());controller.all(null,null,null);controller.all("DITERIMA","DPR0001","x");controller.waiting();controller.get("PGR0001");
         verify(shipments,times(2)).all();verify(shipments).waiting();verify(shipments).get("PGR0001");
@@ -68,14 +66,6 @@ class ControllerDelegationTest {
     @Test void allocationAndShipmentMutationRoutesDelegate() {
         AlokasiService allocations=mock(AlokasiService.class);
         PengirimanService shipments=mock(PengirimanService.class);
-        AlokasiController allocationController=new AlokasiController(allocations);
-        allocationController.create("JDL0001",new AlokasiPayload("SKL0001",100));
-        allocationController.change("PGR0001",new JumlahPorsiPayload(90));
-        allocationController.cancel("PGR0001",new AlasanPayload("alasan"));
-        verify(allocations).create("JDL0001",new AlokasiPayload("SKL0001",100));
-        verify(allocations).changeAmount("PGR0001",90);
-        verify(allocations).cancel("PGR0001","alasan");
-
         PengirimanController controller=new PengirimanController(shipments,allocations);
         PengirimanView created=mock(PengirimanView.class);
         when(allocations.create("JDL0001",new AlokasiPayload("SKL0001",100))).thenReturn(created);
@@ -84,13 +74,10 @@ class ControllerDelegationTest {
         controller.create(new CreatePengirimanPayload("JDL0001","SKL0001",100));
         controller.update(new UpdatePengirimanPayload("PGR0001",90));
         controller.cancel("PGR0001");
-        controller.removeDraftAllocation("PGR0001");
         controller.dispatch(new DispatchPengirimanPayload("PGR0001","KR0001",departure.waktuBerangkat()));
         controller.fail(new FailPengirimanPayload("PGR0001","kendala"));
-        controller.dispatch("PGR0001",departure);
-        controller.fail("PGR0001",new AlasanPayload("kendala"));
         verify(shipments,times(5)).getMutationView("PGR0001");
-        verify(shipments,times(2)).dispatch("PGR0001",departure);
+        verify(shipments).dispatch("PGR0001",departure);
     }
 
     @Test void kitchenMutationRoutesDelegateAndMapUpdatePayload() {
@@ -121,7 +108,6 @@ class ControllerDelegationTest {
         var generated=new JadwalController(mock(JadwalService.class),mock(DistributionReportService.class),allocations)
                 .generate("JDL0001");
         assertEquals("Success",generated.message());
-        assertEquals(200,new AlokasiController(allocations).generate("JDL0001").status());
         var found=new PengirimanController(shipments,allocations).all("DIJADWALKAN","DPR0001","MERDEKA");
         assertEquals(1,found.data().size());
         assertTrue(new PengirimanController(shipments,allocations).all(null,null,"not-found").data().isEmpty());

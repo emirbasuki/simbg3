@@ -1,9 +1,8 @@
 package id.ac.ui.cs.apap.simbg3.controller;
 
 import id.ac.ui.cs.apap.simbg3.api.ApiException;
-import id.ac.ui.cs.apap.simbg3.api.BaseResponse;
-import id.ac.ui.cs.apap.simbg3.client.Mbg2Client;
 import id.ac.ui.cs.apap.simbg3.dto.ApiResponse;
+import id.ac.ui.cs.apap.simbg3.client.Mbg2Client;
 import id.ac.ui.cs.apap.simbg3.dto.SekolahDetailView;
 import id.ac.ui.cs.apap.simbg3.dto.SekolahView;
 import id.ac.ui.cs.apap.simbg3.dto.UpdateSekolahPayload;
@@ -65,15 +64,15 @@ public class SekolahController {
 
     @PostMapping("/sinkron")
     @RequireRoles({"ADMIN"})
-    public BaseResponse<Map<String, Object>> synchronize() {
-        return BaseResponse.of(200, "Sinkronisasi sekolah berhasil", syncService.synchronize(true, true));
+    public ApiResponse<Map<String, Object>> synchronize() {
+        return ApiResponse.of(200, "Sinkronisasi sekolah berhasil", syncService.synchronize(true, true));
     }
 
     @GetMapping("/{id}/rekap-penerima")
     @RequireRoles({"ADMIN", "KOORDINATOR_BGN", "KEPALA_SPPG", "PETUGAS_SPPG"})
-    public BaseResponse<Map<String, Object>> activeRecipients(@PathVariable String id) {
+    public ApiResponse<Map<String, Object>> activeRecipients(@PathVariable String id) {
         service.requireSchool(id);
-        return BaseResponse.of(200, "Rekap penerima aktif berhasil diambil",
+        return ApiResponse.of(200, "Rekap penerima aktif berhasil diambil",
                 mbg2Client.getActiveRecipientSummary(id));
     }
 

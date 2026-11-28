@@ -26,18 +26,6 @@ class DapurManagementServiceTest {
     @AfterEach void clearActor() { ActorContext.clear(); }
 
     @Test
-    void listAndGetRespectKitchenScope() {
-        Dapur own = kitchen("DPR0001"); Dapur other = kitchen("DPR0002");
-        ActorContext.set(new Actor("head", "head", "Head", "KEPALA_SPPG", "DPR0001"));
-        when(kitchens.findAll()).thenReturn(List.of(own, other));
-        when(kitchens.findById("DPR0001")).thenReturn(Optional.of(own));
-        when(kitchens.findById("DPR0002")).thenReturn(Optional.of(other));
-        assertEquals(List.of("DPR0001"), service.all().stream().map(row -> row.id()).toList());
-        assertEquals("DPR0001", service.get("DPR0001").id());
-        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class, () -> service.get("DPR0002")).status());
-    }
-
-    @Test
     void adminCanCreateAndUpdateAndInvalidCapacityIsRejected() {
         ActorContext.set(admin());
         DapurPayload valid = payload(800);
