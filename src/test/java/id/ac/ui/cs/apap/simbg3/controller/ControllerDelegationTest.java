@@ -26,10 +26,11 @@ class ControllerDelegationTest {
     @Test void jadwalReadAndActionEndpointsDelegate() {
         JadwalService schedules=mock(JadwalService.class); DistributionReportService reports=mock(DistributionReportService.class); AlokasiService allocations=mock(AlokasiService.class);
         when(allocations.generate("JDL0001")).thenReturn(new GenerateAlokasiView(List.of(),0));
-        JadwalController controller=new JadwalController(schedules,reports,allocations);
+        var sync=mock(id.ac.ui.cs.apap.simbg3.service.SchoolSyncService.class);
+        JadwalController controller=new JadwalController(schedules,reports,allocations,sync);
         controller.all(null,null,null,null,null);controller.get("JDL0001");controller.finalizeSchedule("JDL0001");
         assertEquals("Tidak ada sekolah yang perlu dialokasikan",controller.generate("JDL0001").message());controller.beritaAcara("JDL0001");
-        verify(schedules).all(null,null,null,null,null);verify(schedules).detail("JDL0001");verify(schedules).finalizeSchedule("JDL0001");
+        verify(schedules).all(null,null,null,null,null);verify(schedules).detail("JDL0001");verify(schedules).finalizeSchedule("JDL0001");verify(sync).synchronize(true,false);
         verify(allocations).generate("JDL0001");verify(reports).beritaAcara("JDL0001");
     }
 
@@ -51,7 +52,8 @@ class ControllerDelegationTest {
         JadwalService schedules=mock(JadwalService.class);
         DistributionReportService reports=mock(DistributionReportService.class);
         AlokasiService allocations=mock(AlokasiService.class);
-        JadwalController controller=new JadwalController(schedules,reports,allocations);
+        var sync=mock(id.ac.ui.cs.apap.simbg3.service.SchoolSyncService.class);
+        JadwalController controller=new JadwalController(schedules,reports,allocations,sync);
         LocalDate date=LocalDate.now().plusDays(1);
         controller.create(new JadwalPayload("DPR0001",date,300));
         controller.update(new UpdateJadwalPayload("JDL0001",250));
@@ -105,7 +107,7 @@ class ControllerDelegationTest {
         when(shipments.all()).thenReturn(List.of(shipment));
         when(allocations.generate("JDL0001")).thenReturn(new GenerateAlokasiView(List.of(shipment),100));
 
-        var generated=new JadwalController(mock(JadwalService.class),mock(DistributionReportService.class),allocations)
+        var generated=new JadwalController(mock(JadwalService.class),mock(DistributionReportService.class),allocations,mock(id.ac.ui.cs.apap.simbg3.service.SchoolSyncService.class))
                 .generate("JDL0001");
         assertEquals("Success",generated.message());
         var found=new PengirimanController(shipments,allocations).all("DIJADWALKAN","DPR0001","MERDEKA");

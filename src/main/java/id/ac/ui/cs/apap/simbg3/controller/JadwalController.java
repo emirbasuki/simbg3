@@ -4,6 +4,7 @@ import id.ac.ui.cs.apap.simbg3.dto.*;
 import id.ac.ui.cs.apap.simbg3.service.JadwalService;
 import id.ac.ui.cs.apap.simbg3.service.DistributionReportService;
 import id.ac.ui.cs.apap.simbg3.service.AlokasiService;
+import id.ac.ui.cs.apap.simbg3.service.SchoolSyncService;
 import id.ac.ui.cs.apap.simbg3.security.RequireRoles;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -18,11 +19,14 @@ public class JadwalController {
     private final JadwalService service;
     private final DistributionReportService reportService;
     private final AlokasiService alokasiService;
+    private final SchoolSyncService syncService;
 
-    public JadwalController(JadwalService service, DistributionReportService reportService, AlokasiService alokasiService) {
+    public JadwalController(JadwalService service, DistributionReportService reportService, AlokasiService alokasiService,
+            SchoolSyncService syncService) {
         this.service = service;
         this.reportService = reportService;
         this.alokasiService = alokasiService;
+        this.syncService = syncService;
     }
 
     @GetMapping
@@ -57,6 +61,9 @@ public class JadwalController {
     @PutMapping("/{id}/finalisasi")
     @RequireRoles({"KEPALA_SPPG"})
     public ApiResponse<JadwalView> finalizeSchedule(@PathVariable String id) {
+        // MBG2 tidak mengirim notifikasi perubahan status sekolah, jadi replika disegarkan dulu supaya
+        // sekolah yang baru dinonaktifkan tidak ikut dihitung sebagai syarat finalisasi.
+        syncService.synchronize(true, false);
         return ApiResponse.ok(service.finalizeSchedule(id));
     }
 
