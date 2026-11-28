@@ -165,25 +165,20 @@ Semua path memakai prefix `/api`.
 | --- | --- | --- |
 | GET | `/dapur` | Daftar dapur referensi |
 | GET | `/kurir` | Daftar kurir referensi |
-| GET, POST | `/sekolah` / `/sekolah/create` | Daftar dan tambah sekolah (POST: 201) |
+| GET | `/sekolah` | Daftar sekolah (replika MBG2) |
 | GET | `/sekolah/{id}` | Detail sekolah beserta riwayat pengiriman |
 | PUT | `/sekolah/update` | Ubah data sekolah; ID dikirim pada body |
-| DELETE | `/sekolah/{id}/nonaktifkan` | Nonaktifkan sekolah (soft delete) |
 | GET, POST | `/jadwal` | Daftar dan buat jadwal (POST: 201) |
 | GET, PUT | `/jadwal/{id}` | Detail dan ubah jumlah porsi jadwal Draf |
 | POST | `/jadwal/{id}/finalisasi` | Finalisasi jadwal |
 | POST | `/jadwal/{id}/batalkan` | Batalkan jadwal dengan alasan |
-| GET, POST | `/jadwal/{jadwalId}/pengiriman` | Daftar dan buat alokasi (POST: 201) |
-| POST | `/jadwal/{jadwalId}/pengiriman/generate` | Generate alokasi otomatis |
-| PUT | `/jadwal/{jadwalId}/pengiriman/{pengirimanId}` | Ubah jumlah porsi alokasi Draf |
-| POST | `/jadwal/{jadwalId}/pengiriman/{pengirimanId}/batalkan` | Soft delete alokasi dan catat riwayat |
+| POST | `/jadwal/{id}/generate-alokasi` | Generate alokasi otomatis |
 | GET | `/pengiriman` | Daftar pengiriman |
 | GET | `/pengiriman/{id}` | Detail pengiriman dan timeline riwayat |
 | GET | `/pengiriman/antrian-konfirmasi` | Pengiriman Dalam Perjalanan |
 | POST | `/pengiriman/create` | Tambah alokasi melalui endpoint frontend (201) |
 | PUT | `/pengiriman/update` | Ubah jumlah alokasi melalui endpoint frontend |
 | DELETE | `/pengiriman/{id}/batalkan` | Soft delete alokasi |
-| DELETE | `/pengiriman/{id}/draft` | Lepas alokasi dari Draf dengan status DIBATALKAN dan riwayat |
 | PUT | `/pengiriman/berangkat` | Berangkatkan pengiriman |
 | PUT | `/pengiriman/gagal` | Tandai pengiriman gagal |
 | POST | `/konfirmasi/cek` | Validasi ID dan kode konfirmasi |
@@ -226,3 +221,13 @@ service/      validasi domain, aturan bisnis, transaksi
 ```
 
 Untuk detail skenario request, gunakan dokumentasi Postman di folder `postman/`.
+
+
+## Catatan perilaku
+
+- Endpoint alokasi hanya satu jalur: `POST /pengiriman/create`, `PUT /pengiriman/update`, `DELETE /pengiriman/{id}/batalkan`; endpoint duplikat di bawah `/jadwal/{id}/pengiriman` dan `/pengiriman/{id}/draft|berangkat|gagal` dihapus.
+- `GET /sekolah/{id}`: `penerimaAktifTersedia` bernilai boolean (false bila MBG2 tidak dapat dihubungi, `selisihKebutuhan` null), `peringatan` true bila selisih kebutuhan negatif.
+- KEPALA_SPPG dan PETUGAS_SPPG hanya melihat sekolah di dapurnya (BE-DIS6); sekolah yang belum ditugaskan ditugaskan oleh ADMIN atau KOORDINATOR_BGN.
+- JWT KEPALA_SPPG/PETUGAS_SPPG tanpa klaim `dapurId` ditolak 403; OPERATOR_SEKOLAH tanpa klaim `sekolahId` memakai `sub` sebagai identitas.
+- Aturan finalisasi DIS21 mengikuti backlog.
+- Sesuai PBI-BE-DIS7, endpoint tambah sekolah dan nonaktifkan sekolah tidak ada (404); sekolah berasal dari MBG2 dan hanya dikonfigurasi lewat `PUT /sekolah/update` (dapur, kebutuhan porsi, kontak).
