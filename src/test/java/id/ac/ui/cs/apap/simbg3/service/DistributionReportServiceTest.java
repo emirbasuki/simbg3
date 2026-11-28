@@ -23,7 +23,8 @@ import org.springframework.http.HttpStatus;
 class DistributionReportServiceTest {
     private final JadwalDistribusiRepository schedules = mock(JadwalDistribusiRepository.class);
     private final PengirimanRepository shipments = mock(PengirimanRepository.class);
-    private final DistributionReportService service = new DistributionReportService(schedules, shipments);
+    private final DistributionReportService service = new DistributionReportService(schedules, shipments,
+            new InternalRealizationService(shipments));
 
     @AfterEach void clearActor() { ActorContext.clear(); }
 

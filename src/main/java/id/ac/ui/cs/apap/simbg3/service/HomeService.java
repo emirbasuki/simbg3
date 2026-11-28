@@ -3,6 +3,7 @@ package id.ac.ui.cs.apap.simbg3.service;
 import id.ac.ui.cs.apap.simbg3.dto.HomeView;
 import id.ac.ui.cs.apap.simbg3.dto.JadwalListItemView;
 import id.ac.ui.cs.apap.simbg3.model.Pengiriman;
+import id.ac.ui.cs.apap.simbg3.model.StatusJadwal;
 import id.ac.ui.cs.apap.simbg3.model.StatusPengiriman;
 import id.ac.ui.cs.apap.simbg3.repository.JadwalDistribusiRepository;
 import id.ac.ui.cs.apap.simbg3.repository.PengirimanRepository;
@@ -32,7 +33,8 @@ public class HomeService {
         LocalDate firstDay = today.withDayOfMonth(1);
         List<Pengiriman> all = shipments.findAll().stream().filter(row -> DataScope.canAccessShipment(actor, row)).toList();
         List<JadwalListItemView> todaySchedules = schedules.findAllByOrderByTanggalDistribusiDesc().stream()
-                .filter(row -> row.getTanggalDistribusi().equals(today) && DataScope.canAccessSchedule(actor, row))
+                .filter(row -> row.getTanggalDistribusi().equals(today) && row.getStatus() != StatusJadwal.DIBATALKAN
+                        && DataScope.canAccessSchedule(actor, row))
                 .map(row -> JadwalListItemView.from(row, (int) all.stream().filter(s -> s.getJadwal().getId().equals(row.getId())).count()))
                 .toList();
         List<Pengiriman> month = all.stream().filter(row -> !row.getJadwal().getTanggalDistribusi().isBefore(firstDay)

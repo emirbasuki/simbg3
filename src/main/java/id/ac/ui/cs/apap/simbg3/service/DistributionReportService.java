@@ -2,6 +2,7 @@ package id.ac.ui.cs.apap.simbg3.service;
 
 import id.ac.ui.cs.apap.simbg3.api.ApiException;
 import id.ac.ui.cs.apap.simbg3.dto.BeritaAcaraView;
+import id.ac.ui.cs.apap.simbg3.dto.InternalRealizationView;
 import id.ac.ui.cs.apap.simbg3.dto.DistributionItemView;
 import id.ac.ui.cs.apap.simbg3.dto.RealizationReportView;
 import id.ac.ui.cs.apap.simbg3.dto.SchoolRealizationView;
@@ -15,11 +16,8 @@ import id.ac.ui.cs.apap.simbg3.security.Actor;
 import id.ac.ui.cs.apap.simbg3.security.ActorContext;
 import id.ac.ui.cs.apap.simbg3.security.DataScope;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,15 +25,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DistributionReportService {
-    private static final List<StatusPengiriman> FINAL_STATUSES = List.of(StatusPengiriman.DITERIMA,
-            StatusPengiriman.DITERIMA_SEBAGIAN, StatusPengiriman.DITOLAK, StatusPengiriman.GAGAL,
-            StatusPengiriman.KEDALUWARSA);
     private final JadwalDistribusiRepository schedules;
     private final PengirimanRepository shipments;
+    private final InternalRealizationService realization;
 
-    public DistributionReportService(JadwalDistribusiRepository schedules, PengirimanRepository shipments) {
+    public DistributionReportService(JadwalDistribusiRepository schedules, PengirimanRepository shipments,
+                                     InternalRealizationService realization) {
         this.schedules = schedules;
         this.shipments = shipments;
+        this.realization = realization;
     }
 
     @Transactional(readOnly = true)
@@ -67,32 +65,14 @@ public class DistributionReportService {
             if (kitchenId != null && !kitchenId.equals(actor.dapurId())) throw DataScope.forbidden();
             scopedKitchen = actor.dapurId();
         }
-        final String targetKitchen = scopedKitchen;
-        Map<String, List<Pengiriman>> bySchool = new LinkedHashMap<>();
-        for (Pengiriman shipment : shipments.findAll()) {
-            LocalDate date = shipment.getJadwal().getTanggalDistribusi();
-            String idDapur = shipment.getDapurId() != null ? shipment.getDapurId() : shipment.getJadwal().getDapur().getId();
-            if (date.isBefore(from) || date.isAfter(to) || !FINAL_STATUSES.contains(shipment.getStatus())) continue;
-            if (targetKitchen != null && !targetKitchen.equals(idDapur)) continue;
-            if (schoolId != null && !schoolId.equals(shipment.getSekolah().getId())) continue;
-            bySchool.computeIfAbsent(shipment.getSekolah().getId(), ignored -> new ArrayList<>()).add(shipment);
-        }
-        List<SchoolRealizationView> items = bySchool.values().stream().map(this::schoolSummary)
+        InternalRealizationView summary = realization.calculate("SEKOLAH", from, to, scopedKitchen, schoolId);
+        List<SchoolRealizationView> items = summary.items().stream()
+                .map(row -> new SchoolRealizationView(row.key(), row.nama(), row.totalPengiriman(),
+                        row.porsiDikirim(), row.porsiDiterima(), row.porsiTerbuang()))
                 .sorted(Comparator.comparing(SchoolRealizationView::namaSekolah,
                         Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))).toList();
-        int count = items.stream().mapToInt(SchoolRealizationView::jumlahPengiriman).sum();
-        int sent = items.stream().mapToInt(SchoolRealizationView::porsiDikirim).sum();
-        int received = items.stream().mapToInt(SchoolRealizationView::porsiDiterima).sum();
-        int wasted = items.stream().mapToInt(SchoolRealizationView::porsiTerbuang).sum();
-        return new RealizationReportView(from, to, targetKitchen, schoolId, count, sent, received, wasted, items);
-    }
-
-    private SchoolRealizationView schoolSummary(List<Pengiriman> rows) {
-        Pengiriman first = rows.getFirst();
-        int sent = rows.stream().mapToInt(row -> value(row.getJumlahPorsiDikirim())).sum();
-        int received = rows.stream().mapToInt(this::received).sum();
-        int wasted = rows.stream().mapToInt(row -> Math.max(0, value(row.getJumlahPorsiDikirim()) - received(row))).sum();
-        return new SchoolRealizationView(first.getSekolah().getId(), first.getSekolah().getNamaSekolah(), rows.size(), sent, received, wasted);
+        return new RealizationReportView(from, to, scopedKitchen, schoolId, summary.totalPengiriman(),
+                summary.porsiDikirim(), summary.porsiDiterima(), summary.porsiTerbuang(), items);
     }
 
     private DistributionItemView distributionItem(Pengiriman row) {
