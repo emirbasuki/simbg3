@@ -4,6 +4,7 @@ import id.ac.ui.cs.apap.simbg3.model.*;
 import id.ac.ui.cs.apap.simbg3.security.Actor;
 import id.ac.ui.cs.apap.simbg3.security.ActorContext;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.Duration;
 import java.util.List;
@@ -16,7 +17,7 @@ public record PengirimanDetailView(String id, String jadwalId, SekolahView sekol
         String namaPenerimaSekolah, String catatanPenerimaan, OffsetDateTime createdAt,
         OffsetDateTime updatedAt, String menuSiklusId, List<RiwayatView> riwayat,
         Integer porsiTerbuang, Long lamaPerjalananMenit,
-        boolean sekolahNonaktif) {
+        boolean sekolahNonaktif, LocalDate tanggalDistribusi, StatusJadwal jadwalStatus) {
     public static PengirimanDetailView from(Pengiriman p, List<RiwayatStatusPengiriman> history) {
         Actor actor = ActorContext.current();
         String code = actor != null && java.util.List.of("ADMIN", "KEPALA_SPPG", "PETUGAS_SPPG")
@@ -38,6 +39,7 @@ public record PengirimanDetailView(String id, String jadwalId, SekolahView sekol
                 p.getCreatedAt(), p.getUpdatedAt(), p.getMenuSiklusId(),
                 history.stream().map(RiwayatView::from).toList(),
                 wasted, journeyMinutes,
-                p.getSekolah().getStatus() == StatusSekolah.NONAKTIF);
+                p.getSekolah().getStatus() == StatusSekolah.NONAKTIF,
+                p.getJadwal().getTanggalDistribusi(), p.getJadwal().getStatus());
     }
 }
