@@ -7,6 +7,8 @@ class DataScopeTest {
   Actor head=new Actor("h","h","H","KEPALA_SPPG","DPR1"); Actor operator=new Actor("o","o","O","OPERATOR_SEKOLAH",null,"SKL1");
   Dapur d=new Dapur();d.setId("DPR1"); Sekolah school=new Sekolah();school.setId("SKL1");school.setDapur(d);
   assertTrue(DataScope.canAccessSchool(head,school)); assertFalse(DataScope.canAccessSchool(head,new Sekolah()));
+  Dapur otherKitchen=new Dapur();otherKitchen.setId("DPR2");Sekolah otherSchool=new Sekolah();otherSchool.setDapur(otherKitchen);
+  assertFalse(DataScope.canAccessSchool(head,otherSchool));
   assertTrue(DataScope.canAccessSchool(operator,school)); assertFalse(DataScope.canAccessSchool(operator,new Sekolah()));
   assertFalse(DataScope.canAccessSchool(new Actor("x","x","X","UNKNOWN",null),school));
   JadwalDistribusi schedule=new JadwalDistribusi();schedule.setDapur(d);assertTrue(DataScope.canAccessSchedule(head,schedule));

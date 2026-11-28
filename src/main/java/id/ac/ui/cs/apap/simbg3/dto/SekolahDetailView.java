@@ -21,24 +21,23 @@ public record SekolahDetailView(
         OffsetDateTime updatedAt,
         List<SekolahRiwayatPengirimanView> riwayatPengiriman,
         Integer penerimaAktifMbg2,
-        Integer penerimaAktifTersedia,
+        boolean penerimaAktifTersedia,
         Integer selisihKebutuhan,
-        boolean rekapPenerimaTersedia,
-        boolean peringatanKebutuhanNegatif,
+        boolean peringatan,
         boolean sekolahNonaktif
 ) {
     public static SekolahDetailView from(Sekolah sekolah, List<Pengiriman> pengiriman,
             java.util.Map<String, Object> rekapPenerima, boolean available) {
         Integer aktif = available ? count(rekapPenerima) : null;
         Integer kebutuhan = sekolah.getKebutuhanPorsiHarian();
-        Integer tersedia = available && kebutuhan != null && aktif != null ? kebutuhan - aktif : null;
+        Integer selisih = available && kebutuhan != null && aktif != null ? kebutuhan - aktif : null;
         return new SekolahDetailView(
                 sekolah.getId(), DapurView.from(sekolah.getDapur()), sekolah.getNpsn(),
                 sekolah.getNamaSekolah(), sekolah.getJenjang(), sekolah.getAlamat(),
                 sekolah.getKebutuhanPorsiHarian(), sekolah.getNamaKontak(), sekolah.getTeleponKontak(),
                 sekolah.getStatus(), sekolah.getCreatedAt(), sekolah.getUpdatedAt(),
                 pengiriman.stream().map(SekolahRiwayatPengirimanView::from).toList(),
-                aktif, tersedia, tersedia, available, tersedia != null && tersedia < 0,
+                aktif, available, selisih, selisih != null && selisih < 0,
                 sekolah.getStatus() == StatusSekolah.NONAKTIF
         );
     }

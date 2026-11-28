@@ -82,25 +82,6 @@ public class SekolahService {
         return SekolahView.from(sekolahRepo.save(school));
     }
 
-    @Transactional
-    public SekolahView upsertFromMbg2(String id, String npsn, String name, String level, String address,
-                                      String status, String operatorId,
-                                      java.time.OffsetDateTime updatedAt) {
-        Sekolah school = sekolahRepo.findById(id).orElseGet(() -> {
-            Sekolah created = new Sekolah();
-            created.setId(id);
-            return created;
-        });
-        school.setNpsn(npsn);
-        school.setNamaSekolah(name);
-        school.setJenjang(level);
-        school.setAlamat(address);
-        school.setStatus("AKTIF".equalsIgnoreCase(status) ? StatusSekolah.AKTIF : StatusSekolah.NONAKTIF);
-        school.setOperatorSekolahId(operatorId);
-        school.setUpdatedAtMbg2(updatedAt);
-        return SekolahView.from(sekolahRepo.save(school));
-    }
-
     private boolean hasActiveDelivery(String id) {
         return pengirimanRepo.existsBySekolah_IdAndStatusIn(id,
                 List.of(StatusPengiriman.DIJADWALKAN, StatusPengiriman.DALAM_PERJALANAN));
@@ -110,7 +91,7 @@ public class SekolahService {
         String assignedKitchen = school.getDapur() == null ? null : school.getDapur().getId();
         return switch (actor.role()) {
             case "ADMIN", "KOORDINATOR_BGN" -> true;
-            case "KEPALA_SPPG" -> assignedKitchen != null && actor.dapurId().equals(assignedKitchen);
+            case "KEPALA_SPPG" -> actor.dapurId().equals(assignedKitchen);
             case "PETUGAS_SPPG" -> actor.dapurId().equals(assignedKitchen);
             case "OPERATOR_SEKOLAH" -> actor.sekolahId() != null ? actor.sekolahId().equals(school.getId())
                     : actor.id().equals(school.getOperatorSekolahId());

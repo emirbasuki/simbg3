@@ -48,12 +48,16 @@ class SekolahServiceTest {
         var detail = service.findById("SKL0001", Map.of("penerimaAktif", 90), true);
 
         assertEquals(90, detail.penerimaAktifMbg2());
-        assertEquals(10, detail.penerimaAktifTersedia());
-        assertTrue(detail.rekapPenerimaTersedia());
-        assertFalse(detail.peringatanKebutuhanNegatif());
+        assertEquals(10, detail.selisihKebutuhan());
+        assertTrue(detail.penerimaAktifTersedia());
+        assertFalse(detail.peringatan());
+        var unavailable = service.findById("SKL0001", null, false);
+        assertFalse(unavailable.penerimaAktifTersedia());
+        assertNull(unavailable.penerimaAktifMbg2());
+        assertFalse(unavailable.peringatan());
         var overNeed = service.findById("SKL0001", Map.of("jumlah", 120), true);
         assertEquals(-20, overNeed.selisihKebutuhan());
-        assertTrue(overNeed.peringatanKebutuhanNegatif());
+        assertTrue(overNeed.peringatan());
         var invalidSummary=service.findById("SKL0001", Map.of("jumlah","unknown"), true);
         assertEquals(0,invalidSummary.penerimaAktifMbg2());
     }
@@ -124,31 +128,12 @@ class SekolahServiceTest {
     }
 
     @Test
-    void upsertFromMasterNormalizesStatusAndPreservesExistingAssignment() {
-        Sekolah school = school("SKL0001", kitchen("DPR0001"));
-        when(schools.findById("SKL0001")).thenReturn(Optional.of(school));
-        when(schools.save(any(Sekolah.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        var updated = service.upsertFromMbg2("SKL0001", "12345678", "Sekolah", "SMA_SMK",
-                "Alamat", "NONAKTIF", "OP1", null);
-
-        assertEquals(StatusSekolah.NONAKTIF, updated.status());
-        assertEquals("DPR0001", updated.dapur().id());
-        assertEquals("Sekolah", updated.namaSekolah());
-    }
-
-    @Test
-    void operatorScopeUsesSchoolIdOrOperatorIdAndUpsertCreatesReplica() {
+    void operatorScopeUsesSchoolIdOrOperatorId() {
         Sekolah assigned=school("SKL0001",null);assigned.setOperatorSekolahId("USR0001");
         when(schools.findAll()).thenReturn(List.of(assigned,school("SKL0002",null)));
         ActorContext.set(new Actor("USR0001","operator","Operator","OPERATOR_SEKOLAH",null,null));
         assertEquals(List.of("SKL0001"),service.findAll().stream().map(SekolahView::id).toList());
 
-        when(schools.findById("SKL0003")).thenReturn(Optional.empty());
-        when(schools.save(any(Sekolah.class))).thenAnswer(call->call.getArgument(0));
-        var created=service.upsertFromMbg2("SKL0003","12345678","Sekolah Baru","SD","Alamat","AKTIF","USR0002",null);
-        assertEquals("SKL0003",created.id());
-        assertEquals(StatusSekolah.AKTIF,created.status());
     }
 
     @Test
