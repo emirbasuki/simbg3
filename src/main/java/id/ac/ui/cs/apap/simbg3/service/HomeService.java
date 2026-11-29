@@ -34,7 +34,7 @@ public class HomeService {
         List<Pengiriman> all = shipments.findAll().stream().filter(row -> DataScope.canAccessShipment(actor, row)).toList();
         List<JadwalListItemView> todaySchedules = schedules.findAllByOrderByTanggalDistribusiDesc().stream()
                 .filter(row -> row.getTanggalDistribusi().equals(today) && row.getStatus() != StatusJadwal.DIBATALKAN
-                        && DataScope.canAccessSchedule(actor, row))
+                        && (DataScope.canAccessSchedule(actor, row) || hasOwnShipment(actor.role(), all, row.getId())))
                 .map(row -> JadwalListItemView.from(row, (int) all.stream().filter(s -> s.getJadwal().getId().equals(row.getId())).count()))
                 .toList();
         List<Pengiriman> month = all.stream().filter(row -> !row.getJadwal().getTanggalDistribusi().isBefore(firstDay)
@@ -51,6 +51,11 @@ public class HomeService {
         long enroute = all.stream().filter(row -> row.getStatus() == StatusPengiriman.DALAM_PERJALANAN).count();
         return new HomeView(todaySchedules, todaySchedules.size(), enroute, successRate, failed, expired,
                 failed + expired, wasted);
+    }
+
+    /** Operator sekolah tidak terikat dapur; jadwal terlihat bila memuat pengiriman untuk sekolahnya. */
+    private boolean hasOwnShipment(String role, List<Pengiriman> own, String scheduleId) {
+        return "OPERATOR_SEKOLAH".equals(role) && own.stream().anyMatch(s -> s.getJadwal().getId().equals(scheduleId));
     }
 
     private boolean isFinal(StatusPengiriman status) {

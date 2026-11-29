@@ -52,6 +52,23 @@ class HomeServiceTest {
         assertEquals(6, result.porsiTerbuangBulanIni());
     }
 
+    @Test
+    void operatorSeesOnlyTodaySchedulesContainingOwnShipment() {
+        ActorContext.set(new Actor("USR0009", "operator", "Operator", "OPERATOR_SEKOLAH", null, "SKL10"));
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Jakarta"));
+        Dapur kitchen = new Dapur(); kitchen.setId("DPR0001");
+        JadwalDistribusi own = new JadwalDistribusi(); own.setId("JDL0001"); own.setDapur(kitchen); own.setTanggalDistribusi(today);
+        JadwalDistribusi other = new JadwalDistribusi(); other.setId("JDL0002"); other.setDapur(kitchen); other.setTanggalDistribusi(today);
+        when(schedules.findAllByOrderByTanggalDistribusiDesc()).thenReturn(List.of(own, other));
+        when(shipments.findAll()).thenReturn(List.of(shipment(own, StatusPengiriman.DALAM_PERJALANAN, 10, null),
+                shipment(other, StatusPengiriman.DITERIMA, 20, 20)));
+
+        var result = service.get();
+
+        assertEquals(1, result.jumlahJadwalHariIni());
+        assertEquals("JDL0001", result.jadwalHariIni().getFirst().id());
+    }
+
     private Pengiriman shipment(JadwalDistribusi schedule, StatusPengiriman status, int sent, Integer received) {
         Sekolah school = new Sekolah(); school.setId("SKL" + sent);
         Pengiriman shipment = new Pengiriman(); shipment.setJadwal(schedule); shipment.setSekolah(school);
