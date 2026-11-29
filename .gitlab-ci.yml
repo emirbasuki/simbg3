@@ -3,6 +3,13 @@ stages:
   - build
   - deploy
 
+default:
+  tags:
+    - simbg3
+  retry:
+    max: 2
+    when: script_failure
+
 variables:
   STORAGE_DRIVER: vfs
   BUILDAH_FORMAT: docker
