@@ -40,4 +40,71 @@ class InitialSchoolDistributionSeederTest {
         assertFalse(rows.containsKey("SKL0004"));
         verify(schools,times(2)).save(any(Sekolah.class));
     }
+
+    @Test void distributesRemainingActiveSchoolsRoundRobinWithinCapacityAndSchoolLimit() {
+        SekolahRepository schools = mock(SekolahRepository.class);
+        DapurRepository kitchens = mock(DapurRepository.class);
+        Dapur small = kitchen("DPR0001", 250); Dapur large = kitchen("DPR0002", 5000);
+        Dapur inactive = kitchen("DPR0003", 5000); inactive.setStatus("NONAKTIF");
+        when(kitchens.findAll()).thenReturn(List.of(large, inactive, small));
+        when(schools.findById(any())).thenReturn(Optional.empty());
+        List<Sekolah> rows = new ArrayList<>();
+        String[] levels = {"SD", "SMP", "SMA_SMK", "SD", "SD", "SD", "SD", "SD", "SD", "SD", "SD", "SD", "SD", "SD", "SD"};
+        for (int i = 0; i < levels.length; i++) rows.add(school("SKL%04d".formatted(100 + i), levels[i], StatusSekolah.AKTIF));
+        Sekolah closed = school("SKL0999", "SD", StatusSekolah.NONAKTIF); rows.add(closed);
+        Sekolah keep = school("SKL0050", "SD", StatusSekolah.AKTIF); keep.setDapur(small); keep.setKebutuhanPorsiHarian(100); rows.add(keep);
+        Sekolah noNeed = school("SKL0051", "SD", StatusSekolah.AKTIF); noNeed.setDapur(large); rows.add(noNeed);
+        when(schools.findAll()).thenReturn(rows);
+
+        new InitialSchoolDistributionSeeder(schools, kitchens).seedMissingAssignments();
+
+        assertEquals("DPR0001", rows.get(0).getDapur().getId());
+        assertEquals(100, rows.get(0).getKebutuhanPorsiHarian());
+        assertEquals("DPR0002", rows.get(1).getDapur().getId());
+        assertEquals(125, rows.get(1).getKebutuhanPorsiHarian());
+        assertEquals(150, rows.get(2).getKebutuhanPorsiHarian());
+        assertNull(closed.getDapur());
+        assertSame(small, keep.getDapur());
+        long onSmall = rows.stream().filter(r -> r.getDapur() == small).count();
+        long onLarge = rows.stream().filter(r -> r.getDapur() == large).count();
+        assertEquals(2, onSmall);
+        assertEquals(6, onLarge);
+        assertTrue(rows.stream().anyMatch(r -> r.getStatus() == StatusSekolah.AKTIF && r.getDapur() == null));
+        assertTrue(rows.stream().noneMatch(r -> r.getDapur() != null && "DPR0003".equals(r.getDapur().getId())));
+    }
+
+    @Test void skipsDistributionWhenNoActiveKitchenExists() {
+        SekolahRepository schools = mock(SekolahRepository.class);
+        DapurRepository kitchens = mock(DapurRepository.class);
+        when(kitchens.findAll()).thenReturn(List.of());
+        when(schools.findById(any())).thenReturn(Optional.empty());
+
+        new InitialSchoolDistributionSeeder(schools, kitchens).seedMissingAssignments();
+
+        verify(schools, never()).save(any(Sekolah.class));
+    }
+
+    @Test void treatsKitchenWithoutCapacityAsFull() {
+        SekolahRepository schools = mock(SekolahRepository.class);
+        DapurRepository kitchens = mock(DapurRepository.class);
+        Dapur noCapacity = kitchen("DPR0001", 0); noCapacity.setKapasitasProduksiHarian(null);
+        when(kitchens.findAll()).thenReturn(List.of(noCapacity));
+        when(schools.findById(any())).thenReturn(Optional.empty());
+        Sekolah row = school("SKL0100", null, StatusSekolah.AKTIF);
+        when(schools.findAll()).thenReturn(List.of(row));
+
+        new InitialSchoolDistributionSeeder(schools, kitchens).seedMissingAssignments();
+
+        assertNull(row.getDapur());
+    }
+
+    private Dapur kitchen(String id, int capacity) {
+        Dapur kitchen = new Dapur(); kitchen.setId(id); kitchen.setStatus("AKTIF"); kitchen.setKapasitasProduksiHarian(capacity);
+        return kitchen;
+    }
+
+    private Sekolah school(String id, String level, StatusSekolah status) {
+        Sekolah school = new Sekolah(); school.setId(id); school.setJenjang(level); school.setStatus(status);
+        return school;
+    }
 }

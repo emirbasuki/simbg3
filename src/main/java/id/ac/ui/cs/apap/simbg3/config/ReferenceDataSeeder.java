@@ -16,11 +16,12 @@ public class ReferenceDataSeeder {
         return args -> {
             String[] names={"SPPG Melati","SPPG Kenanga","SPPG Cempaka","SPPG Anggrek","SPPG Mawar"};
             String[] regions={"Jakarta Pusat","Jakarta Selatan","Depok","Bogor","Bekasi"};
+            int[] capacities={1000,1200,800,1500,1000};
             for(int i=0;i<names.length;i++) {
                 String id="DPR"+String.format("%04d",i+1);
                 if(dapurRepo.existsById(id)) continue;
                 Dapur d=new Dapur(); d.setId(id); d.setNamaDapur(names[i]);
-                d.setAlamat("Jl. Pelayanan Gizi No. "+(i+1)); d.setWilayah(regions[i]); d.setKapasitasProduksiHarian(1000);
+                d.setAlamat("Jl. Pelayanan Gizi No. "+(i+1)); d.setWilayah(regions[i]); d.setKapasitasProduksiHarian(capacities[i]);
                 d.setNamaPenanggungJawab("Penanggung Jawab "+(i+1)); d.setTelepon("021555000"+(i+1)); dapurRepo.save(d);
             }
             String[] couriers={"Andi","Budi","Citra","Dewi","Eko"};
