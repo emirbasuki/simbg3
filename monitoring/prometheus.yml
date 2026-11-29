@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: simbg3
+    metrics_path: /actuator/prometheus
+    static_configs:
+      # Lokal (simbg3 jalan lewat bootRun di host):
+      - targets: ["host.docker.internal:8083"]
+      # Server deployment: ganti dengan alamat VM, misalnya
+      # - targets: ["52.206.144.46:8083"]
