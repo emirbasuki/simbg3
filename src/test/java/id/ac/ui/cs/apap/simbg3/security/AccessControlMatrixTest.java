@@ -6,10 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import id.ac.ui.cs.apap.simbg3.controller.HomeController;
 import id.ac.ui.cs.apap.simbg3.controller.JadwalController;
 import id.ac.ui.cs.apap.simbg3.exception.ApiExceptionHandler;
 import id.ac.ui.cs.apap.simbg3.service.AlokasiService;
 import id.ac.ui.cs.apap.simbg3.service.DistributionReportService;
+import id.ac.ui.cs.apap.simbg3.service.HomeService;
 import id.ac.ui.cs.apap.simbg3.service.JadwalService;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -38,7 +40,8 @@ class AccessControlMatrixTest {
         JwtValidator validator = new JwtValidator(SECRET, new ObjectMapper());
         JadwalController controller = new JadwalController(mock(JadwalService.class),
                 mock(DistributionReportService.class), mock(AlokasiService.class));
-        mvc = MockMvcBuilders.standaloneSetup(controller)
+        HomeController home = new HomeController(mock(HomeService.class));
+        mvc = MockMvcBuilders.standaloneSetup(controller, home)
                 .setControllerAdvice(new ApiExceptionHandler())
                 .addInterceptors(new JwtInterceptor(validator), new RoleAuthorizationInterceptor())
                 .build();
@@ -78,9 +81,12 @@ class AccessControlMatrixTest {
                 .andExpect(status().isForbidden());
     }
 
+    // Endpoint tanpa parameter dipakai agar tes tidak bergantung pada flag -parameters compiler.
     @Test
-    void kitchenStaffCanListSchedules() throws Exception {
-        mvc.perform(get("/api/jadwal").header("Authorization", bearer("PETUGAS_SPPG", "DPR0001", future())))
+    void permittedRolesCanOpenHome() throws Exception {
+        mvc.perform(get("/api/home").header("Authorization", bearer("PETUGAS_SPPG", "DPR0001", future())))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/home").header("Authorization", bearer("OPERATOR_SEKOLAH", null, future())))
                 .andExpect(status().isOk());
     }
 
