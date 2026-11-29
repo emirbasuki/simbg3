@@ -9,3 +9,7 @@ build/
 .vscode/
 out/
 logs/
+
+# hasil uji beban dan keamanan
+loadtest/results/
+securitytest/report/
