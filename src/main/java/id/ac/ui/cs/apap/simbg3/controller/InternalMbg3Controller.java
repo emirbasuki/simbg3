@@ -14,6 +14,7 @@ import id.ac.ui.cs.apap.simbg3.service.InternalRealizationService;
 import id.ac.ui.cs.apap.simbg3.dto.InternalRealizationView;
 import java.time.LocalDate;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.OffsetDateTime;
@@ -55,6 +56,7 @@ public class InternalMbg3Controller {
     }
 
     @GetMapping("/pemetaan-sekolah")
+    @Transactional(readOnly = true)
     public ApiResponse<List<InternalMappingView>> mapping(@RequestParam(required = false) String dapurId,
                                                            @RequestParam(required = false) String sekolahId) {
         List<InternalMappingView> data = sekolahRepository.findAll().stream()
@@ -68,6 +70,7 @@ public class InternalMbg3Controller {
     }
 
     @GetMapping("/pengiriman")
+    @Transactional(readOnly = true)
     public ApiResponse<List<InternalPengirimanView>> shipments(@RequestParam String sekolahId) {
         List<InternalPengirimanView> data = pengirimanRepository.findBySekolah_IdOrderByJadwal_TanggalDistribusiDesc(sekolahId)
                 .stream().map(InternalPengirimanView::from).toList();
@@ -75,6 +78,7 @@ public class InternalMbg3Controller {
     }
 
     @GetMapping("/pengiriman/{id}")
+    @Transactional(readOnly = true)
     public ApiResponse<InternalPengirimanView> shipment(@PathVariable String id) {
         Pengiriman shipment = pengirimanRepository.findById(id).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, "Pengiriman tidak ditemukan"));
