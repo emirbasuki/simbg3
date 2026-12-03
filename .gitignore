@@ -14,3 +14,11 @@ logs/
 loadtest/results/
 securitytest/report/
 loadtest/jmeter.log
+
+*.jfr
+
+# berkas IDE Eclipse
+.classpath
+.factorypath
+.project
+.settings/
