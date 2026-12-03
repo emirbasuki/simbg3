@@ -1,26 +1,30 @@
-# Platform monitoring simbg3 (Prometheus + Grafana)
+# Monitoring simbg3 (Prometheus + Grafana)
 
-simbg3 mengekspos metrik Micrometer di `GET /actuator/prometheus` (juga `/actuator/health`).
-Folder ini menjalankan Prometheus dan Grafana dengan dashboard "SIMBG3 - Distribusi Porsi".
+simbg3 mengeluarkan metrik Micrometer di `GET /actuator/prometheus` (ada juga `/actuator/health`).
+Folder ini isinya Prometheus dan Grafana dengan dashboard "SIMBG3 - Distribusi Porsi".
 
 ## Menjalankan
 ```
 cd monitoring
 docker compose up -d
 ```
-- Grafana: http://localhost:3000 (admin / admin), folder SIMBG, dashboard *SIMBG3 - Distribusi Porsi*
-- Prometheus: http://localhost:9090/targets (job `simbg3` harus UP)
+- Grafana di http://localhost:3000 (login admin / admin), dashboard ada di folder SIMBG.
+- Prometheus di http://localhost:9090/targets, job `simbg3` harus berstatus UP.
 
 ## Di server deployment
 1. Salin folder `monitoring/` ke VM yang sama dengan simbg3.
-2. Di `prometheus.yml`, ganti target dengan alamat simbg3 di VM (mis. `52.206.144.46:8083`,
-   atau nama kontainer `simbg3:8083` jika Prometheus ikut `simbg-network`).
-3. `docker compose up -d`, lalu buka port 3000 di security group VM untuk akses Grafana.
+2. Di `prometheus.yml`, ganti target ke alamat simbg3 di VM. Bisa `host.docker.internal:8083`, atau
+   `simbg3:8083` kalau Prometheus satu network dengan kontainer simbg3.
+3. Jalankan `docker compose up -d`, lalu buka port 3000 di security group VM supaya Grafana bisa diakses.
 4. Ganti password Grafana lewat variabel `GRAFANA_PASSWORD`.
 
 ## Isi dashboard
-Status service, request per detik, rasio error 5xx, request per endpoint dan status HTTP,
+Status service, request per detik, persentase error 5xx, request per endpoint dan status HTTP,
 latensi p95 dan rata-rata, heap JVM, CPU, thread, pool koneksi DB, dan jeda GC.
 
-Catatan keamanan: `/actuator/**` hanya mengekspos `health`, `info`, `prometheus`; batasi akses
-port 8083 lewat firewall jika tidak ingin metrik terbuka untuk umum.
+Contoh tampilan Grafana kelompok yang memantau semua service, termasuk SIMBG 3:
+
+![Grafana kelompok](../docs/screenshots/grafana-monitoring-kelompok.png)
+
+Catatan: `/actuator/**` cuma membuka `health` dan `prometheus`. Kalau metrik tidak mau
+terbuka buat umum, batasi akses port 8083 lewat firewall.

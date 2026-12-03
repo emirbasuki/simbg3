@@ -1,30 +1,38 @@
 # Profiling simbg3 (Java Flight Recorder)
 
-Profiling memakai JFR yang sudah ada di JDK 25, tanpa tambahan library.
+Profiling pakai JFR yang sudah bawaan JDK 25, jadi tidak perlu library tambahan.
 
-## 1. Rekam saat beban berjalan
-Jalankan simbg3 dengan perekaman (lokal):
+## 1. Rekam saat ada beban
+Build jar dulu (`./gradlew bootJar`), lalu jalankan simbg3 di laptop dengan perekaman:
 ```
-JAVA_TOOL_OPTIONS="-XX:StartFlightRecording=filename=simbg3.jfr,settings=profile,maxsize=200m" ./gradlew bootRun
+java "-XX:StartFlightRecording=filename=simbg3.jfr,settings=profile,dumponexit=true" -jar build/libs/simbg3-0.0.1-SNAPSHOT.jar
 ```
-(PowerShell: `$env:JAVA_TOOL_OPTIONS="-XX:StartFlightRecording=filename=simbg3.jfr,settings=profile,maxsize=200m"`)
+Env `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, dan `API_KEY` harus sudah diisi di terminal yang sama.
+Kalau DB lokal jalan di Docker, pakai `127.0.0.1` di `DB_URL` supaya tidak nyasar ke proses lain di port yang sama.
 
-Bersamaan, jalankan load test (`loadtest/run-load.sh`) agar ada beban nyata. Hentikan simbg3 dengan Ctrl+C
-agar file `simbg3.jfr` tertulis. Di server (kontainer), rekam sementara dengan
-`docker exec simbg3 jcmd 1 JFR.start duration=120s filename=/tmp/simbg3.jfr`, lalu `docker cp simbg3:/tmp/simbg3.jfr .`.
+Sambil jalan, nyalakan load test dari terminal lain (`loadtest/run-load`, arahkan ke `localhost:8083`). Setelah
+selesai, hentikan aplikasi dengan Ctrl+C. Karena ada `dumponexit=true`, file `simbg3.jfr` langsung tertulis.
 
 ## 2. Analisis
-- Buka `simbg3.jfr` di JDK Mission Control, atau pakai CLI:
-  - `jfr summary simbg3.jfr`
-  - `jfr print --events jdk.ExecutionSample simbg3.jfr | head -100` (method terpanas, CPU)
-  - `jfr print --events jdk.GarbageCollection simbg3.jfr` (jeda GC)
-  - `jfr print --events jdk.JavaMonitorEnter,jdk.ThreadPark simbg3.jfr` (kontensi)
-- Cocokkan dengan Grafana (`monitoring/`): CPU, heap, thread, dan pool koneksi pada rentang waktu yang sama.
+Bisa dibuka di JDK Mission Control, atau pakai CLI:
+```
+jfr summary simbg3.jfr
+jfr view hot-methods simbg3.jfr
+jfr view allocation-by-site simbg3.jfr
+jfr view exception-by-type simbg3.jfr
+jfr view exception-by-site simbg3.jfr
+jfr view gc-pauses simbg3.jfr
+```
 
-## 3. Catat temuan
-| Temuan | Bukti (screenshot/metrik) | Tindakan perbaikan | Hasil sesudah |
+## 3. Hasil
+Rekaman dari simbg3 di laptop (Java 25, Postgres 16 lokal) dengan beban JMeter 20 user: 6.420 request, 0 error,
+rata-rata 10,6 ms, p95 16 ms, sekitar 81 req/s. Durasi rekaman 1.348 detik, termasuk waktu aplikasi menganggur
+dan beberapa percobaan sebelum beban utama.
+
+| Temuan | Bukti | Tindakan | Hasil sesudah |
 |---|---|---|---|
-| (mis. method X paling banyak ExecutionSample) | | | |
-
-Contoh area yang layak diperiksa di simbg3: query daftar jadwal/sekolah (N+1 pada relasi JPA),
-pemanggilan MBG1/MBG2 per sekolah saat validasi menu, serta pembuatan `Random` baru pada pembangkit ID.
+| Tidak ada hotspot CPU. Metode teratas cuma 1,78% (`ConcurrentHashMap.get`), sisanya di bawah 1,1% dan semuanya kode Spring/Hibernate | `jfr view hot-methods` | Tidak ada yang perlu diubah | - |
+| Alokasi memori terbesar datang dari pemuatan kelas dari fat jar (`Arrays.copyOfRange` 19,5%, `JarUrlConnection.open`, `URLClassPath$Loader`), bukan dari proses request | `jfr view allocation-by-site` | Tidak ada, ini biaya startup sekali | - |
+| GC sehat: 47 jeda, total 342 ms dalam 1.348 detik, jeda terpanjang 27,6 ms | `jfr view gc-pauses` | Tidak ada | - |
+| `ApiException` dilempar 3.094 kali (lewat `JwtValidator.unauthorized()`) dan tiap lemparan bikin stack trace penuh (`Throwable.fillInStackTrace`), padahal exception ini cuma dipakai buat alur 401/403/404/409 | `jfr view exception-by-type` dan `exception-by-site` | `ApiException` diubah pakai `super(message, null, false, false)` supaya stack trace tidak dibuat | Belum direkam ulang. Cek lagi apakah `fillInStackTrace` hilang dari `allocation-by-site` |
+| `ClassNotFoundException` 3.819 kali di `BuiltinClassLoader.loadClass` dan `NoSuchMethodError` di `MethodHandleNatives.resolve` | `jfr view exception-by-type` | Tidak ada, ini normal waktu startup Spring Boot (cek kelas opsional) dan proses linking JDK | - |

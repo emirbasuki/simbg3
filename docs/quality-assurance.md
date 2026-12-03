@@ -1,23 +1,29 @@
 # Quality Assurance simbg3
 
-Pemetaan terhadap rubrik "Quality Assurance" Tugas Kelompok.
+Pemetaan bukti ke rubrik Quality Assurance Tugas Kelompok.
 
 | Kriteria rubrik | Bukti di repositori | Cara menunjukkan |
 |---|---|---|
-| TDD dengan coverage >= 80% | Unit test di `src/test`; gate JaCoCo 95% di `build.gradle` | `./gradlew test jacocoTestReport jacocoTestCoverageVerification`; laporan di `build/reports/jacoco`; riwayat commit menunjukkan test ditulis bersama atau sebelum kode |
-| Load testing | `loadtest/` (JMeter, `run-load.sh`) | Jalankan skrip, tampilkan laporan HTML dan tabel hasil di `loadtest/README.md` |
-| Stress testing | `loadtest/run-stress.sh` (50 sampai 400 user) | Tampilkan batas beban dan titik error mulai naik |
-| Security testing | `AccessControlMatrixTest` (401/403 per role), `securitytest/` (OWASP ZAP baseline) | `./gradlew test`; jalankan `securitytest/run-zap-baseline.sh`, tampilkan laporan |
-| Profiling | `docs/profiling.md` (JFR) | Tampilkan file `.jfr` di JDK Mission Control dan temuan yang dicatat |
-| Platform monitoring di server | `monitoring/` (Prometheus + Grafana) + `/actuator/prometheus` | Buka dashboard Grafana di server selama load test |
+| TDD dengan coverage minimal 80% | Unit test di `src/test`, gate JaCoCo 95% di `build.gradle` | Jalankan `./gradlew test jacocoTestReport jacocoTestCoverageVerification`, laporannya di `build/reports/jacoco`. Riwayat commit menunjukkan tes ditulis bareng kodenya |
+| Load testing | `loadtest/` (JMeter) | Jalankan `run-load`, buka laporan HTML dan tabel hasil di `loadtest/README.md` |
+| Stress testing | `loadtest/run-stress` (50 sampai 400 user) | Tunjukkan hasil per tingkat beban dan kapan error mulai naik |
+| Security testing | `AccessControlMatrixTest` (401/403 per role) dan `securitytest/` (OWASP ZAP baseline) | Jalankan `./gradlew test`, lalu `securitytest/run-zap-baseline` dan buka laporannya |
+| Profiling | `docs/profiling.md` (JFR) | Tunjukkan temuan di dokumen itu, dan file `.jfr` kalau perlu di JDK Mission Control |
+| Monitoring di server | `monitoring/` (Prometheus + Grafana) dan `/actuator/prometheus` | Buka dashboard Grafana saat load test jalan |
 
-## Urutan demo QA (ringkas)
-1. `./gradlew test jacocoTestReport` lalu tunjukkan coverage.
-2. Nyalakan `monitoring/` dan tunjukkan target `simbg3` berstatus UP.
-3. Jalankan `loadtest/run-load.sh`, tunjukkan dashboard Grafana bergerak dan laporan JMeter.
-4. Tunjukkan hasil ZAP dan test matriks akses 401/403.
-5. Tunjukkan satu temuan profiling dan perbaikannya.
+Screenshot buktinya ada di `docs/screenshots/`.
 
-## Catatan jujur
-Tabel hasil di `loadtest/README.md` dan `docs/profiling.md` baru terisi setelah uji dijalankan
-pada environment Anda; angka jangan dikarang.
+Coverage JaCoCo:
+
+![Laporan JaCoCo](screenshots/jacoco-coverage.png)
+
+## Urutan demo
+1. Jalankan `./gradlew test jacocoTestReport`, tunjukkan coverage.
+2. Nyalakan `monitoring/`, cek target `simbg3` statusnya UP.
+3. Jalankan load test, tunjukkan dashboard Grafana ikut bergerak dan laporan JMeter.
+4. Tunjukkan hasil ZAP dan tes matriks akses 401/403.
+5. Tunjukkan satu temuan profiling beserta perbaikannya.
+
+## Catatan
+Semua angka di `loadtest/README.md` dan `docs/profiling.md` berasal dari hasil uji yang benar-benar
+dijalankan, bukan perkiraan. Kalau diulang, angkanya bisa sedikit berbeda.
