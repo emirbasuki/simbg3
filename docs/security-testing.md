@@ -15,6 +15,7 @@ Mencakup 401 untuk token tidak ada, rusak, kedaluwarsa, atau tanda tangan diubah
 | `GET /api/internal/dapur` tanpa `X-API-KEY` | 401 | 401 |
 | `GET /actuator/env` | 404 (tidak terekspos) | 404 |
 | `GET /api/jadwal` token ADMIN | 200 | 200 |
+| `GET /api/jadwal` token OPERATOR_SEKOLAH (role tidak berhak) | 403 | 403 |
 
 ## 3. OWASP ZAP baseline (pasif)
 Ringkasan: 0 High, 0 Medium, 2 Low, 1 Informational, 65 aturan lulus.
