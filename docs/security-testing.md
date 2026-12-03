@@ -20,20 +20,33 @@ untuk role yang tidak berhak (termasuk AHLI_GIZI dan OPERATOR_SEKOLAH di endpoin
 | `GET /api/jadwal` token OPERATOR_SEKOLAH (role tidak berhak) | 403 | 403 |
 
 ## 3. OWASP ZAP baseline (pasif)
-Hasil awal: 0 High, 0 Medium, 2 Low, 1 Informational, 65 aturan lulus.
+Dijalankan dua kali ke server deployment, sebelum dan sesudah `SecurityHeadersFilter` ditambahkan.
 
-| Temuan | Risiko | Tanggapan |
+| | Sebelum | Sesudah |
 |---|---|---|
-| X-Content-Type-Options Header Missing | Low | `SecurityHeadersFilter` menambahkan `nosniff` |
-| Cross-Origin-Resource-Policy Header Missing | Low | Ditambahkan header `same-origin` |
-| Storable and Cacheable Content | Informational | Semua respons diberi `Cache-Control: no-store` |
+| High / Medium | 0 / 0 | 0 / 0 |
+| Low | 2 | 0 |
+| Informational | 1 | 0 |
+| Aturan lulus | 65 | 67 |
+| Warning tersisa | - | 1 (Non-Storable Content) |
+
+| Temuan awal | Risiko | Tanggapan | Setelah deploy |
+|---|---|---|---|
+| X-Content-Type-Options Header Missing | Low | `SecurityHeadersFilter` menambahkan `nosniff` | Lulus |
+| Cross-Origin-Resource-Policy Header Missing | Low | Ditambahkan header `same-origin` | Hilang dari laporan |
+| Storable and Cacheable Content | Informational | Semua respons diberi `Cache-Control: no-store` | Berganti jadi "Non-Storable Content" |
+
+Satu warning yang tersisa, "Non-Storable Content" (pada `/` dan `/sitemap.xml`), hanya pemberitahuan bahwa respons
+tidak boleh disimpan cache. Itu memang efek yang kita mau dari `no-store`, jadi bukan kerentanan dan tidak perlu
+diperbaiki.
 
 Laporan ZAP sebelum perbaikan:
 
 ![Laporan ZAP sebelum](screenshots/zap-sebelum.png)
 
-Perbaikan di tabel ini sudah ada di kode, tapi ZAP perlu dijalankan lagi setelah deploy ulang untuk
-memastikan ketiganya hilang dari laporan.
+Laporan ZAP sesudah perbaikan:
+
+![Laporan ZAP sesudah](screenshots/zap-sesudah.png)
 
 Pemindaian pasif ke API yang pakai token cuma menjangkau sedikit URL (root, robots.txt, sitemap.xml),
 jadi hasilnya melengkapi matriks akses di atas, bukan menggantikannya.

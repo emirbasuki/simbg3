@@ -132,7 +132,7 @@ Ringkasan hasil pengujian. Detail dan cara menjalankannya ada di berkas yang dit
 | TDD dan coverage | Unit test Gradle, gate JaCoCo minimal 95% baris | `docs/quality-assurance.md` |
 | Load test (JMeter) | 20 user, 0 error. Di laptop rata-rata 10,6 ms, p95 16 ms, sekitar 81 req/s | `loadtest/README.md` |
 | Stress test | 50, 100, dan 200 user ke server deployment, 0 error, throughput naik sampai 190 req/s | `loadtest/README.md` |
-| Security testing | Matriks akses 401/403 per role (`AccessControlMatrixTest`), OWASP ZAP baseline, header keamanan | `docs/security-testing.md` |
+| Security testing | Matriks akses 401/403 per role (`AccessControlMatrixTest`), OWASP ZAP baseline (Low 2 jadi 0 setelah header keamanan) | `docs/security-testing.md` |
 | Profiling (JFR) | Tidak ada hotspot CPU, jeda GC maksimum 27,6 ms, stack trace `ApiException` dimatikan | `docs/profiling.md` |
 | Monitoring | Actuator + Prometheus + dashboard Grafana (`monitoring/`), juga terhubung ke Grafana kelompok | `monitoring/README.md` |
 
@@ -142,7 +142,8 @@ Bukti gambar ada di `docs/screenshots/`:
 ![Hasil tes matriks akses](docs/screenshots/gradle-test-security.png)
 ![Laporan JMeter, 20 pengguna, server deployment](docs/screenshots/jmeter-load-20-user-server.png)
 ![Grafana kelompok](docs/screenshots/grafana-monitoring-kelompok.png)
-![Laporan OWASP ZAP baseline](docs/screenshots/zap-sebelum.png)
+![ZAP sebelum perbaikan](docs/screenshots/zap-sebelum.png)
+![ZAP sesudah perbaikan](docs/screenshots/zap-sesudah.png)
 
 ## Test dan coverage
 

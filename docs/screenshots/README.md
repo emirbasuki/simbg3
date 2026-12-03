@@ -10,8 +10,8 @@ Pastikan tidak ada token, password, atau secret yang kelihatan di gambar.
 | `jmeter-load-20-user-lokal.png` | Load test 20 user ke simbg3 di laptop (saat profiling), 0 error | `loadtest/results/load/report/index.html` |
 | `grafana-monitoring-kelompok.png` | Dashboard Grafana kelompok (status service dan metrik) | Grafana kelompok |
 | `zap-sebelum.png` | Laporan ZAP baseline sebelum ada header keamanan (2 Low) | `securitytest/report/zap-report.html` |
+| `zap-sesudah.png` | Laporan ZAP baseline sesudah deploy (0 Low) | `securitytest/report/zap-report.html` |
 
-Yang belum ada dan menyusul setelah deploy ulang: `zap-sesudah.png` (ZAP setelah header keamanan)
-dan `jfr-hot-methods.png` (hasil `jfr view hot-methods`).
+Yang belum ada: `jfr-hot-methods.png` (hasil `jfr view hot-methods`).
 
 File `.jfr`, `hasil.jtl`, dan laporan HTML mentah jangan ikut di-commit.
