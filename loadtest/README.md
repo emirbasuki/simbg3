@@ -31,13 +31,22 @@ Parameter: `threads`, `rampup` (detik), `loops`, `thinkTime` (ms), `protocol`, `
 Laporan HTML ada di `results/<uji>/report/index.html` (didapat dari `-e -o`). Jalankan Grafana
 (`../monitoring`) bersamaan untuk melihat CPU, heap, dan pool DB selama uji.
 
-## Mencatat hasil
-Isi tabel ini setelah menjalankan uji dan lampirkan screenshot laporan JMeter dan Grafana.
+## Hasil pengujian (3 Des 2026, dari laptop ke server deployment)
+Target: simbg3 di 52.206.144.46:8083, login lewat Profile di 18.205.125.141. Metrik diambil dari `hasil.jtl`
+(semua sampel, 4 request per iterasi). Semua uji lulus dengan 0 error.
 
-| Uji | Throughput (req/s) | Rata-rata (ms) | p95 (ms) | Error % | Catatan |
+| Uji | Sampel | Throughput (req/s) | Rata-rata (ms) | p95 (ms) | Error % |
 |---|---|---|---|---|---|
-| Load 20 user | | | | | |
-| Stress 50 user | | | | | |
-| Stress 100 user | | | | | |
-| Stress 200 user | | | | | |
-| Stress 400 user | | | | | |
+| Load 20 user | 1.620 | 34,2 | 269 | 271 | 0,00 |
+| Stress 50 user | 2.050 | 48,4 | 274 | 275 | 0,00 |
+| Stress 100 user | 4.100 | 95,8 | 273 | 277 | 0,00 |
+| Stress 200 user | 8.200 | 190,2 | 273 | 281 | 0,00 |
+
+Catatan:
+- Throughput naik hampir linear (34 sampai 190 req/s) dengan latensi hampir datar, jadi batas kemampuan simbg3
+  belum tercapai sampai 200 user bersamaan.
+- Latensi minimum sekitar 250 ms adalah jeda jaringan dari laptop ke AWS, bukan waktu proses server. Endpoint
+  simbg3 (beranda, jadwal, sekolah) rata-rata 267 ms. Login Profile lebih lambat (sekitar 610 ms) karena verifikasi
+  kata sandi di Profile.
+- Untuk mencari titik jenuh, naikkan beban lebih lanjut (mis. 400 user) setelah berkoordinasi dengan tim, karena
+  setiap user login sekali ke Profile.
