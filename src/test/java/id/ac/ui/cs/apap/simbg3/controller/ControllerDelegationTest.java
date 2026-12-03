@@ -18,7 +18,9 @@ class ControllerDelegationTest {
         reference.kitchens(); reference.kitchen("DPR0001"); reference.couriers();
         verify(refs).kitchens();verify(refs).kitchen("DPR0001");verify(refs).couriers();
         StatistikService stats=mock(StatistikService.class); new StatistikController(stats).get("BULAN",2026); verify(stats).get("BULAN",2026);
-        AuditTrailService audit=mock(AuditTrailService.class); new RiwayatController(audit).search(null,null,null,null,null,null,0,20); verify(audit).search(null,null,null,null,null,null,0,20);
+        AuditTrailService audit=mock(AuditTrailService.class); new RiwayatController(audit).search(null,null,null,null,null,null,null,0,20); verify(audit).search(null,null,null,null,null,null,0,20);
+        new RiwayatController(audit).search(null,null,"USR0001",null,null,null,null,0,20); new RiwayatController(audit).search(null,null,null,"USR0002",null,null,null,0,20); new RiwayatController(audit).search(null,null,"USR0001","USR0002",null,null,null,0,20);
+        verify(audit).search(null,null,"USR0001",null,null,null,0,20); verify(audit,times(2)).search(null,null,"USR0002",null,null,null,0,20);
         DistributionReportService reports=mock(DistributionReportService.class);
         new LaporanController(reports).realisasi(LocalDate.now(),LocalDate.now(),null,null);verify(reports).realisasi(any(),any(),isNull(),isNull());
     }

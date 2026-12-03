@@ -20,8 +20,7 @@ public class AlokasiService {
   if(s.getStatus()!=StatusSekolah.AKTIF)throw new IllegalStateException("Sekolah nonaktif tidak dapat menerima alokasi");
   if(s.getDapur()==null||!s.getDapur().getId().equals(j.getDapur().getId())||s.getKebutuhanPorsiHarian()==null)throw new IllegalStateException("Sekolah belum ditugaskan ke dapur pada jadwal ini");
   String menuId=menuId(s.getId(),j.getTanggalDistribusi());
-  if(menuId==null)throw new IllegalStateException("Menu Siklus DISETUJUI untuk sekolah "+s.getNamaSekolah()+" belum tersedia");
-  if(pengirimanRepo.existsByJadwal_IdAndSekolah_IdAndStatusNot(jadwalId,s.getId(),StatusPengiriman.DIBATALKAN))throw new IllegalStateException("Sekolah sudah memiliki alokasi pada jadwal ini");
+   if(pengirimanRepo.existsByJadwal_IdAndSekolah_IdAndStatusNot(jadwalId,s.getId(),StatusPengiriman.DIBATALKAN))throw new IllegalStateException("Sekolah sudah memiliki alokasi pada jadwal ini");
   if(payload.jumlahPorsiDikirim()<s.getKebutuhanPorsiHarian())throw new IllegalArgumentException("Jumlah porsi tidak boleh kurang dari kebutuhan harian sekolah");
   if(j.getTotalPorsiDialokasikan()+payload.jumlahPorsiDikirim()>j.getTotalPorsiTersedia())throw new IllegalStateException("Jumlah porsi melebihi sisa porsi jadwal");
   Pengiriman p=new Pengiriman();p.setId(nextId("PGR",pengirimanRepo));p.setJadwal(j);p.setSekolah(s);p.setDapurId(j.getDapur().getId());p.setNamaDapur(j.getDapur().getNamaDapur());p.setMenuSiklusId(menuId);p.setKebutuhanPorsi(s.getKebutuhanPorsiHarian());p.setJumlahPorsiDikirim(payload.jumlahPorsiDikirim());p.setStatus(StatusPengiriman.DIJADWALKAN);
@@ -47,7 +46,7 @@ public class AlokasiService {
   int needed=unassigned.stream().mapToInt(Sekolah::getKebutuhanPorsiHarian).sum();int remaining=j.getTotalPorsiTersedia()-j.getTotalPorsiDialokasikan();
   if(needed>remaining)throw new IllegalStateException("Sisa porsi tidak mencukupi. Kekurangan "+(needed-remaining)+" porsi; tidak ada alokasi yang dibuat");
   Map<String,String> menus=new HashMap<>();
-  for(Sekolah s:unassigned){String approved=menuId(s.getId(),j.getTanggalDistribusi());if(approved==null)throw new IllegalStateException("Menu Siklus DISETUJUI untuk sekolah "+s.getNamaSekolah()+" belum tersedia");menus.put(s.getId(),approved);}
+  for(Sekolah s:unassigned){menus.put(s.getId(),menuId(s.getId(),j.getTanggalDistribusi()));}
   List<PengirimanView> created=new ArrayList<>();
   for(Sekolah s:unassigned){Pengiriman p=new Pengiriman();p.setId(nextId("PGR",pengirimanRepo));p.setJadwal(j);p.setSekolah(s);p.setDapurId(j.getDapur().getId());p.setNamaDapur(j.getDapur().getNamaDapur());p.setMenuSiklusId(menus.get(s.getId()));p.setKebutuhanPorsi(s.getKebutuhanPorsiHarian());p.setJumlahPorsiDikirim(s.getKebutuhanPorsiHarian());p.setStatus(StatusPengiriman.DIJADWALKAN);pengirimanRepo.save(p);record(p,null,StatusPengiriman.DIJADWALKAN,"Alokasi dibuat otomatis");created.add(PengirimanView.from(p));}
   j.setTotalPorsiDialokasikan(j.getTotalPorsiDialokasikan()+needed);return new GenerateAlokasiView(created,j.getTotalPorsiDialokasikan());
@@ -57,6 +56,7 @@ public class AlokasiService {
  private JadwalDistribusi requireSchedule(String id){return jadwalRepo.findById(id).orElseThrow(()->new NoSuchElementException("Jadwal distribusi tidak ditemukan"));}
  private Pengiriman requireShipment(String id){return pengirimanRepo.findById(id).orElseThrow(()->new NoSuchElementException("Pengiriman tidak ditemukan"));}
  private String nextId(String prefix,org.springframework.data.repository.CrudRepository<?,String> repo){String id;do{id=prefix+String.format("%04d",new Random().nextInt(10000));}while(repo.existsById(id));return id;}
- private String menuId(String schoolId,java.time.LocalDate date){return mbg1Client.getApprovedMenus(schoolId,date).stream().map(row->row.get("id")).filter(java.util.Objects::nonNull).map(Object::toString).min(String::compareTo).orElse(null);}
+ // menuSiklusId bukan syarat alokasi: kalau tidak ada menu atau MBG1 tidak tersedia, nilainya null
+ private String menuId(String schoolId,java.time.LocalDate date){try{return mbg1Client.getApprovedMenus(schoolId,date).stream().map(row->row.get("id")).filter(java.util.Objects::nonNull).map(Object::toString).min(String::compareTo).orElse(null);}catch(id.ac.ui.cs.apap.simbg3.api.ApiException unavailable){return null;}}
 }
 

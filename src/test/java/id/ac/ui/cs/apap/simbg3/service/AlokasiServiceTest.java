@@ -121,6 +121,56 @@ class AlokasiServiceTest {
     }
 
     @Test
+    void createWithoutApprovedMenuStillSavesWithNullMenuId() {
+        ActorContext.set(petugas());
+        JadwalDistribusi schedule = schedule(1_000, 0);
+        when(schedules.findById("JDL0001")).thenReturn(Optional.of(schedule));
+        when(schools.findById("SKL0001")).thenReturn(Optional.of(school("SKL0001", 100)));
+        when(menus.getApprovedMenus("SKL0001", schedule.getTanggalDistribusi())).thenReturn(List.of());
+
+        service.create("JDL0001", new AlokasiPayload("SKL0001", 100));
+
+        var saved = org.mockito.ArgumentCaptor.forClass(Pengiriman.class);
+        verify(shipments).save(saved.capture());
+        assertEquals(null, saved.getValue().getMenuSiklusId());
+        assertEquals(100, schedule.getTotalPorsiDialokasikan());
+    }
+
+    @Test
+    void createWhenMbg1UnavailableStillSavesWithNullMenuId() {
+        ActorContext.set(petugas());
+        JadwalDistribusi schedule = schedule(1_000, 0);
+        when(schedules.findById("JDL0001")).thenReturn(Optional.of(schedule));
+        when(schools.findById("SKL0001")).thenReturn(Optional.of(school("SKL0001", 100)));
+        when(menus.getApprovedMenus("SKL0001", schedule.getTanggalDistribusi())).thenThrow(
+                new id.ac.ui.cs.apap.simbg3.api.ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "MBG1 tidak tersedia"));
+
+        service.create("JDL0001", new AlokasiPayload("SKL0001", 100));
+
+        var saved = org.mockito.ArgumentCaptor.forClass(Pengiriman.class);
+        verify(shipments).save(saved.capture());
+        assertEquals(null, saved.getValue().getMenuSiklusId());
+    }
+
+    @Test
+    void automaticGenerationStillCreatesAllocationWhenMbg1Unavailable() {
+        ActorContext.set(petugas());
+        JadwalDistribusi schedule = schedule(500, 50);
+        Sekolah school = school("SKL0001", 120);
+        when(schedules.findById("JDL0001")).thenReturn(Optional.of(schedule));
+        when(schools.findByDapur_IdAndStatus("DPR0001", StatusSekolah.AKTIF)).thenReturn(List.of(school));
+        when(shipments.existsByJadwal_IdAndSekolah_IdAndStatusNot("JDL0001", "SKL0001", StatusPengiriman.DIBATALKAN))
+                .thenReturn(false);
+        when(menus.getApprovedMenus("SKL0001", schedule.getTanggalDistribusi())).thenThrow(
+                new id.ac.ui.cs.apap.simbg3.api.ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "MBG1 tidak tersedia"));
+
+        var result = service.generate("JDL0001");
+
+        assertEquals(1, result.pengiriman().size());
+        assertEquals(170, schedule.getTotalPorsiDialokasikan());
+    }
+
+    @Test
     void changingAndCancelingAllocationAdjustsCounter() {
         ActorContext.set(petugas());
         JadwalDistribusi schedule = schedule(500, 120);

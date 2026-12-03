@@ -118,7 +118,7 @@ class JadwalServiceTest {
     }
 
     @Test
-    void finalizeRequiresEveryActiveSchoolAndStillApprovedMenu() {
+    void finalizeRequiresEveryActiveSchoolButNotMenuRecheck() {
         ActorContext.set(new Actor("USR0002", "kepala", "Kepala", "KEPALA_SPPG", "DPR0001", null));
         Dapur kitchen = kitchen();
         JadwalDistribusi schedule = schedule(kitchen);
@@ -130,17 +130,11 @@ class JadwalServiceTest {
         when(schools.findByDapur_IdAndStatus("DPR0001", StatusSekolah.AKTIF)).thenReturn(List.of(school));
         when(shipments.findByJadwal_IdAndStatusNot("JDL0001", StatusPengiriman.DIBATALKAN))
                 .thenReturn(List.of(shipment));
-        when(menus.getApprovedMenus("SKL0001", schedule.getTanggalDistribusi()))
-                .thenReturn(List.of(Map.of("id", "MNS0001")));
 
         var result = service.finalizeSchedule("JDL0001");
 
         assertEquals(StatusJadwal.FINAL, result.status());
-
-        schedule.setStatus(StatusJadwal.DRAF);
-        when(menus.getApprovedMenus("SKL0001", schedule.getTanggalDistribusi())).thenReturn(List.of());
-        assertThrows(IllegalStateException.class, () -> service.finalizeSchedule("JDL0001"));
-        assertEquals(StatusJadwal.DRAF, schedule.getStatus());
+        verify(menus, never()).getApprovedMenus(any(), any());
     }
 
     @Test
@@ -174,6 +168,31 @@ class JadwalServiceTest {
         verify(schedules).save(any(JadwalDistribusi.class));
         verify(shipments).save(any(Pengiriman.class));
         verify(histories).save(any(RiwayatStatusPengiriman.class));
+    }
+
+    @Test
+    void copyScheduleKeepsSchoolWithNullMenuWhenMbg1Unavailable() {
+        ActorContext.set(petugas());
+        Dapur kitchen = kitchen();
+        kitchen.setKapasitasProduksiHarian(200);
+        JadwalDistribusi source = schedule(kitchen);
+        source.setTotalPorsiTersedia(500);
+        Sekolah school = school(kitchen);
+        school.setKebutuhanPorsiHarian(120);
+        Pengiriman old = new Pengiriman();
+        old.setId("PGR0001"); old.setJadwal(source); old.setSekolah(school);
+        old.setKebutuhanPorsi(120); old.setJumlahPorsiDikirim(120); old.setStatus(StatusPengiriman.DITERIMA);
+        when(schedules.findById("JDL0001")).thenReturn(Optional.of(source));
+        when(shipments.findByJadwal_IdOrderByCreatedAtAsc("JDL0001")).thenReturn(List.of(old));
+        when(menus.getApprovedMenus("SKL0001", LocalDate.now().plusDays(2))).thenThrow(
+                new id.ac.ui.cs.apap.simbg3.api.ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "MBG1 tidak tersedia"));
+        when(schedules.save(any(JadwalDistribusi.class))).thenAnswer(call -> call.getArgument(0));
+        when(shipments.save(any(Pengiriman.class))).thenAnswer(call -> call.getArgument(0));
+
+        var result = service.copySchedule("JDL0001", LocalDate.now().plusDays(2));
+
+        assertEquals(1, result.pengiriman().size());
+        assertEquals(120, result.totalPorsiDialokasikan());
     }
 
     @Test
