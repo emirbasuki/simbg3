@@ -141,7 +141,8 @@ Bukti gambar ada di `docs/screenshots/`:
 ![Laporan JaCoCo](docs/screenshots/jacoco-coverage.png)
 ![Hasil tes matriks akses](docs/screenshots/gradle-test-security.png)
 ![Laporan JMeter, 20 pengguna, server deployment](docs/screenshots/jmeter-load-20-user-server.png)
-![Grafana kelompok](docs/screenshots/grafana-monitoring-kelompok.png)
+![Grafana SIMBG 3, request dan latensi](docs/screenshots/grafana-simbg3-request-latensi.png)
+![Grafana SIMBG 3, JVM dan database](docs/screenshots/grafana-simbg3-jvm-database.png)
 ![ZAP sebelum perbaikan](docs/screenshots/zap-sebelum.png)
 ![ZAP sesudah perbaikan](docs/screenshots/zap-sesudah.png)
 

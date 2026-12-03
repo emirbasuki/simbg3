@@ -22,9 +22,15 @@ docker compose up -d
 Status service, request per detik, persentase error 5xx, request per endpoint dan status HTTP,
 latensi p95 dan rata-rata, heap JVM, CPU, thread, pool koneksi DB, dan jeda GC.
 
-Contoh tampilan Grafana kelompok yang memantau semua service, termasuk SIMBG 3:
+Dashboard SIMBG 3 di Grafana kelompok saat load test berjalan (status scrape, request per detik, latensi p50 dan p95, CPU):
 
-![Grafana kelompok](../docs/screenshots/grafana-monitoring-kelompok.png)
+![Grafana SIMBG 3, request dan latensi](../docs/screenshots/grafana-simbg3-request-latensi.png)
+
+Bagian bawah dashboard yang sama (heap, thread, jeda GC, pool koneksi database):
+
+![Grafana SIMBG 3, JVM dan database](../docs/screenshots/grafana-simbg3-jvm-database.png)
+
+Panel "Error HTTP per detik" kosong karena tidak ada respons 5xx selama pengujian.
 
 Catatan: `/actuator/**` cuma membuka `health` dan `prometheus`. Kalau metrik tidak mau
 terbuka buat umum, batasi akses port 8083 lewat firewall.

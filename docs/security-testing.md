@@ -26,9 +26,8 @@ Dijalankan dua kali ke server deployment, sebelum dan sesudah `SecurityHeadersFi
 |---|---|---|
 | High / Medium | 0 / 0 | 0 / 0 |
 | Low | 2 | 0 |
-| Informational | 1 | 0 |
+| Informational | 1 | 1 (Non-Storable Content) |
 | Aturan lulus | 65 | 67 |
-| Warning tersisa | - | 1 (Non-Storable Content) |
 
 | Temuan awal | Risiko | Tanggapan | Setelah deploy |
 |---|---|---|---|
@@ -36,7 +35,7 @@ Dijalankan dua kali ke server deployment, sebelum dan sesudah `SecurityHeadersFi
 | Cross-Origin-Resource-Policy Header Missing | Low | Ditambahkan header `same-origin` | Hilang dari laporan |
 | Storable and Cacheable Content | Informational | Semua respons diberi `Cache-Control: no-store` | Berganti jadi "Non-Storable Content" |
 
-Satu warning yang tersisa, "Non-Storable Content" (pada `/` dan `/sitemap.xml`), hanya pemberitahuan bahwa respons
+Satu temuan Informational yang tersisa, "Non-Storable Content" (pada `/` dan `/sitemap.xml`), hanya pemberitahuan bahwa respons
 tidak boleh disimpan cache. Itu memang efek yang kita mau dari `no-store`, jadi bukan kerentanan dan tidak perlu
 diperbaiki.
 

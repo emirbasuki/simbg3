@@ -8,7 +8,8 @@ Pastikan tidak ada token, password, atau secret yang kelihatan di gambar.
 | `gradle-test-security.png` | Hasil `AccessControlMatrixTest` (401/403 per role), 12 tes lulus | `build/reports/tests/test/index.html` |
 | `jmeter-load-20-user-server.png` | Load test 20 user ke server deployment, 0 error | `loadtest/results/load/report/index.html` |
 | `jmeter-load-20-user-lokal.png` | Load test 20 user ke simbg3 di laptop (saat profiling), 0 error | `loadtest/results/load/report/index.html` |
-| `grafana-monitoring-kelompok.png` | Dashboard Grafana kelompok (status service dan metrik) | Grafana kelompok |
+| `grafana-simbg3-request-latensi.png` | Dashboard SIMBG 3 di Grafana kelompok: status scrape, request per detik, latensi, CPU | Grafana kelompok |
+| `grafana-simbg3-jvm-database.png` | Bagian bawah dashboard yang sama: heap, thread, jeda GC, pool koneksi DB | Grafana kelompok |
 | `zap-sebelum.png` | Laporan ZAP baseline sebelum ada header keamanan (2 Low) | `securitytest/report/zap-report.html` |
 | `zap-sesudah.png` | Laporan ZAP baseline sesudah deploy (0 Low) | `securitytest/report/zap-report.html` |
 
